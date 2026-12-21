@@ -480,6 +480,8 @@ component accessors="true" singleton threadSafe {
 		prc.cbthemeRoot = prc.cbThemeRecord.includePath;
 		// Place widgets root location
 		prc.cbWidgetRoot = prc.cbRoot & "/widgets";
+		// Ensure oCurrentAuthor exists on prc for anonymous UI requests (cbsecurity 3.10+ only sets it when logged in)
+		param prc.oCurrentAuthor = variables.securityService.getAuthorSession();
 
 		// announce event
 		this.event( "cbui_preRequest" );

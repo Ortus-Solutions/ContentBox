@@ -72,6 +72,7 @@ component extends="coldbox.system.Interceptor" {
 							( structKeyExists( rc, "format" ) && rc.format != "html" ) ||
 						event.getCurrentAction() == "preview" ||
 					// Logged In
+					!structKeyExists( prc, "oCurrentAuthor" ) ||
 					!prc.oCurrentAuthor.isLoggedIn() ||
 				// Permissions
 				!prc.oCurrentAuthor.hasPermission(

@@ -131,8 +131,14 @@ component extends="content" {
 		// Try to get the page using the incoming URI
 		prc.page = variables.pageService.findBySlug(
 				slug            = rc.pageUri,
-				showUnpublished = ( prc.oCurrentAuthor.isLoaded() && prc.oCurrentAuthor.isLoggedIn() ) ? true : false,
-				siteID          = prc.oCurrentSite.getsiteID()
+				showUnpublished = (
+					structKeyExists( prc, "oCurrentAuthor" ) &&
+						prc.oCurrentAuthor.isLoaded() &&
+						prc.oCurrentAuthor.isLoggedIn()
+				)
+					? true
+					: false,
+				siteID = prc.oCurrentSite.getsiteID()
 			);
 
 		// Check if loaded and also the ancestry is ok as per hiearchical URls

@@ -28,6 +28,8 @@ component {
 	property name="markdown" inject="Processor@cbmarkdown";
 
 	property name="siteService" inject="siteService@contentbox";
+
+	property name="securityService" inject="securityService@contentbox";
 	// Pre Handler Exceptions
 	this.preHandler_except = "previewSite";
 
@@ -43,7 +45,11 @@ component {
 	) {
 		// Maintenance Mode?
 		if ( prc.cbSettings.cb_site_maintenance ) {
-			if ( prc.oCurrentAuthor.isLoggedIn() && prc.oCurrentAuthor.hasPermission( "MAINTENANCE_MODE_VIEWER" ) ) {
+			if (
+				structKeyExists( prc, "oCurrentAuthor" ) &&
+					prc.oCurrentAuthor.isLoggedIn() &&
+					prc.oCurrentAuthor.hasPermission( "MAINTENANCE_MODE_VIEWER" )
+			) {
 				addAsset( "#prc.cbRoot#/includes/js/maintenance.js" );
 			} else {
 				event.overrideEvent( "contentbox-ui:page.maintenance" );
@@ -88,7 +94,9 @@ component {
 
 		// valid Author?
 		if (
-			prc.oCurrentAuthor.isLoaded() && prc.oCurrentAuthor.isLoggedIn() &&
+			structKeyExists( prc, "oCurrentAuthor" ) &&
+				prc.oCurrentAuthor.isLoaded() &&
+				prc.oCurrentAuthor.isLoggedIn() &&
 				compareNoCase( hash( prc.oCurrentAuthor.getAuthorID() ), rc.h ) EQ 0
 		) {
 			// Place theme on scope
@@ -344,7 +352,9 @@ component {
 
 		// valid Author?
 		if (
-			!prc.oCurrentAuthor.isLoaded() || !prc.oCurrentAuthor.isLoggedIn() ||
+			!structKeyExists( prc, "oCurrentAuthor" ) ||
+				!prc.oCurrentAuthor.isLoaded() ||
+				!prc.oCurrentAuthor.isLoggedIn() ||
 				compareNoCase( hash( prc.oCurrentAuthor.getAuthorID() ), rc.h ) NEQ 0
 		) {
 			// Not an author, kick them out.
@@ -455,6 +465,8 @@ component {
 		var comment = populate( model = commentService.new(), exclude = "commentID" );
 		// relate it to content
 		comment.setRelatedContent( arguments.thisContent );
+		// Ensure oCurrentAuthor exists for anonymous commenters
+		param prc.oCurrentAuthor = variables.securityService.getAuthorSession();
 		// save it
 		var results = commentService.saveComment( comment = comment, loggedInUser = prc.oCurrentAuthor );
 

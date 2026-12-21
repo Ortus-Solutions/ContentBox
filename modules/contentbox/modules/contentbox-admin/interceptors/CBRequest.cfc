@@ -73,8 +73,14 @@ component extends="coldbox.system.Interceptor" {
 		// Sidemenu collapsed
 		prc.sideMenuClass = "";
 
+		// Ensure oCurrentAuthor exists on prc for unauthenticated/whitelisted requests (cbsecurity 3.10+ only sets it when logged in)
+		param prc.oCurrentAuthor = variables.securityService.getAuthorSession();
+
 		// Is sidemenu collapsed for user?
-		if ( prc.oCurrentAuthor.getPreference( "sidemenuCollapse", false ) == "true" ) {
+		if (
+			prc.oCurrentAuthor.isLoggedIn() &&
+				prc.oCurrentAuthor.getPreference( "sidemenuCollapse", false ) == "true"
+		) {
 			prc.sideMenuClass = "sidebar-mini";
 		}
 
@@ -88,6 +94,7 @@ component extends="coldbox.system.Interceptor" {
 
 		if (
 			!findNoCase( "contentbox-security:security", event.getCurrentEvent() ) &&
+				prc.oCurrentAuthor.isLoggedIn() &&
 				prc.oCurrentAuthor.getIsPasswordReset()
 		) {
 			var token = securityService.generateResetToken( prc.oCurrentAuthor );

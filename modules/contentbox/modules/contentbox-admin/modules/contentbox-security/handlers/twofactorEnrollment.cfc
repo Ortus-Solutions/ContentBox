@@ -15,6 +15,9 @@ component extends="baseHandler" {
 	) {
 		super.preHandler( argumentCollection = arguments );
 
+		// Ensure oCurrentAuthor exists on prc when not yet logged in (cbsecurity 3.10+ only sets it when logged in)
+		param prc.oCurrentAuthor = variables.securityService.getAuthorSession();
+
 		// Param In Arguments
 		event
 			.paramValue( "authorID", 0 )

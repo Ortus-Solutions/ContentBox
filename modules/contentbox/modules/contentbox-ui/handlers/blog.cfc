@@ -243,7 +243,11 @@ component extends="content" {
 
 		// get the author
 		var showUnpublished = false;
-		if ( prc.oCurrentAuthor.isLoaded() && prc.oCurrentAuthor.isLoggedIn() ) {
+		if (
+			structKeyExists( prc, "oCurrentAuthor" ) &&
+				prc.oCurrentAuthor.isLoaded() &&
+				prc.oCurrentAuthor.isLoggedIn()
+		) {
 			var showUnpublished = true;
 		}
 		prc.entry = variables.entryService.findBySlug(
