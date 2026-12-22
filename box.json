@@ -30,15 +30,11 @@
     "devDependencies":{
         "commandbox-boxlang":"*",
         "commandbox-docbox":"*",
-        "testbox":"^7.3.0",
-        "cbdebugger":"^4.4.0",
-        "route-visualizer":"^2.2.0"
+        "testbox":"^7.3.0"
     },
     "installPaths":{
         "testbox":"lib/testbox/",
-        "coldbox":"lib/coldbox/",
-        "cbdebugger":"lib/modules/cbdebugger/",
-        "route-visualizer":"lib/modules/route-visualizer/"
+        "coldbox":"lib/coldbox/"
     },
     "installPathConventions":{
         "modules":"lib/modules"
