@@ -35,6 +35,6 @@
         "BOXLANG_DEBUG":true
     },
     "scripts":{
-        "onServerInitialInstall":"install bx-mail,bx-pdf,bx-mysql,bx-oracle,bx-postgresql,bx-compat-cfml,bx-esapi,bx-orm --noSave"
+        "onServerInitialInstall":"install bx-mail,bx-pdf,bx-mysql,bx-oracle,bx-postgresql,bx-compat-cfml,bx-esapi,bx-orm@2 --noSave"
     }
 }

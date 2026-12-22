@@ -24,15 +24,15 @@
         "Curt Gratz <gratz@computerknowhow.com>"
     ],
     "dependencies":{
-        "coldbox":"^8",
+        "coldbox":"^8.3.0",
         "commandbox-migrations":"*"
     },
     "devDependencies":{
         "commandbox-boxlang":"*",
         "commandbox-docbox":"*",
-        "testbox":"*",
-        "cbdebugger":"*",
-        "route-visualizer":"*"
+        "testbox":"^7.3.0",
+        "cbdebugger":"^4.4.0",
+        "route-visualizer":"^2.2.0"
     },
     "installPaths":{
         "testbox":"lib/testbox/",

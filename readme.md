@@ -65,8 +65,8 @@ And constructed with the following guidelines:
 
 ## System Requirements
 
-* BoxLang 1+
-* Adobe ColdFusion 2023+
+* BoxLang 1.18+ with the `bx-orm` 2 module (Hibernate 7). CFML code runs via `bx-compat-cfml`.
+* Adobe ColdFusion and Lucee are no longer supported because they do not support Hibernate 7.
 
 # ContentBox Installation
 

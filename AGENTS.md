@@ -4,7 +4,7 @@
 
 # ContentBox Tester Site - AI Agent Instructions
 
-This is a ColdBox HMVC application using the **flat template structure** where all application code lives in the webroot. Compatible with Adobe ColdFusion 2018+, Lucee 5.x+, and BoxLang 1.0+.
+This is a ColdBox HMVC application using the **flat template structure** where all application code lives in the webroot. Runs on BoxLang 1.18+ with `bx-orm` 2 (Hibernate 7).
 
 ## Project Overview
 

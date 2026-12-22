@@ -18,27 +18,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cfengine: [ "adobe@2023", "adobe@2025" ]
+        # BoxLang only: Hibernate 7 (bx-orm 2) is not available on Adobe or Lucee
+        cfengine: [ "boxlang-cfml@1" ]
         coldboxVersion: [ "^8" ]
         jdkVersion: [ "21" ]
         experimental: [ false ]
         include:
-          # BoxLang CFML
-          - cfengine: "boxlang-cfml@1"
-            coldboxVersion: "^8"
-            jdkVersion: "21"
-            experimental: true
+          # BoxLang BE
           - cfengine: "boxlang-cfml@be"
             coldboxVersion: "^8"
             jdkVersion: "21"
             experimental: true
-          # ColdBox BE on all allowed distros
+          # ColdBox BE
           # This makes sure we don't have any issues with the BE of ColdBox
           - cfengine: "boxlang-cfml@1"
-            coldboxVersion: "be"
-            jdkVersion: "21"
-            experimental: true
-          - cfengine: "adobe@2025"
             coldboxVersion: "be"
             jdkVersion: "21"
             experimental: true
@@ -75,15 +68,6 @@ jobs:
           printf "DB_BUNDLEVERSION=8.0.24\n" >> .env
           printf "DB_BUNDLENAME=com.mysql.cj\n" >> .env
           printf "DB_CONNECTIONSTRING=jdbc:mysql://127.0.0.1:3306/contentbox?useSSL=false&useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&useLegacyDatetimeCode=true\n" >> .env
-
-      - name: Add Hibernate Logging
-        if: contains( matrix.cfengine, 'adobe' )
-        run: |
-          # Log4j Hibernate Debug
-          mkdir -p .engines/acf2023/WEB-INF/cfusion/lib/
-          mkdir -p .engines/acf2025/WEB-INF/cfusion/lib/
-          cp build/resources/log4j.properties .engines/acf2023/WEB-INF/cfusion/lib/
-          cp build/resources/log4j.properties .engines/acf2025/WEB-INF/cfusion/lib/
 
       - name: Install Test Harness with ColdBox ${{ matrix.coldboxVersion }}
         run: |
@@ -136,12 +120,6 @@ jobs:
       - name: Failure Debugging Info
         if: ${{ failure() }}
         run: |
-          if [[ "{{ matrix.cfengine }}" == "adobe@2023" ]] ; then
-            cat .engines/acf2023/WEB-INF/cfusion/logs/hibernatesql.log
-          fi
-          if [[ "{{ matrix.cfengine }}" == "adobe@2025" ]] ; then
-            cat .engines/acf2025/WEB-INF/cfusion/logs/hibernatesql.log
-          fi
           box server info serverConfigFile="server-${{ matrix.cfengine }}.json" --json
           box server log serverConfigFile="server-${{ matrix.cfengine }}.json"
 
