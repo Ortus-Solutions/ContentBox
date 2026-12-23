@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.3.5] - 2026-12-23
+
 ### Fixed
 
 -   API and JWT logins no longer create a persistent HTML admin session. Only the HTML login flow, after its password-reset and two-factor gates, persists a login
@@ -139,7 +141,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   [CONTENTBOX-1478](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1478) Remove old tuckey urlrewrite.xml as this is now in the CommandBox Core
 -   [CONTENTBOX-1493](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1493) ContentBox Express removed since we now have CommandBox
 
-[Unreleased]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.4...HEAD
+[Unreleased]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.5...HEAD
+
+[6.3.5]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.4...v6.3.5
 
 [6.3.4]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.3...v6.3.4
 
