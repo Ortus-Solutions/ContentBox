@@ -59,6 +59,8 @@ component extends="coldbox.system.Interceptor" {
 		} else {
 			prc.cbEntryPoint = "";
 		}
+		// cbsecurity only sets the user on authenticated requests, so make sure an (anonymous) author is always in the prc
+		param prc.oCurrentAuthor = variables.securityService.getAuthorSession();
 		// Place all sites in prc for usage by the UI switcher
 		prc.allSites = variables.siteService.getAllFlat( isActive = true );
 		// Get the current working site object on PRC
