@@ -24,21 +24,17 @@
         "Curt Gratz <gratz@computerknowhow.com>"
     ],
     "dependencies":{
-        "coldbox":"^8",
+        "coldbox":"^8.3.0",
         "commandbox-migrations":"*"
     },
     "devDependencies":{
         "commandbox-boxlang":"*",
         "commandbox-docbox":"*",
-        "testbox":"*",
-        "cbdebugger":"*",
-        "route-visualizer":"*"
+        "testbox":"^7.3.0"
     },
     "installPaths":{
         "testbox":"lib/testbox/",
-        "coldbox":"lib/coldbox/",
-        "cbdebugger":"lib/modules/cbdebugger/",
-        "route-visualizer":"lib/modules/route-visualizer/"
+        "coldbox":"lib/coldbox/"
     },
     "installPathConventions":{
         "modules":"lib/modules"

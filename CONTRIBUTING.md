@@ -62,10 +62,7 @@ We have added all the necessary information for you to develop on ContentBox in 
 
 ## Language Compatiblity
 
-Please make sure your code runs on the following CFML Engines:
-
-- Lucee 5+
-- Adobe ColdFusion 2018+
+Please make sure your code runs on BoxLang 1.18+ (`bx-orm` 2, Hibernate 7). Adobe ColdFusion and Lucee are not supported.
 
 ## Coding Styles & Formatting
 

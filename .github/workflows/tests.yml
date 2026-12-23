@@ -11,6 +11,9 @@ jobs:
   tests:
     name: Test Suites
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
     env:
       DB_USER: root
       DB_PASSWORD: root
@@ -18,27 +21,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cfengine: [ "adobe@2023", "adobe@2025" ]
+        # BoxLang only: Hibernate 7 (bx-orm 2) is not available on Adobe or Lucee
+        engine: [ "boxlang-cfml@1" ]
         coldboxVersion: [ "^8" ]
         jdkVersion: [ "21" ]
         experimental: [ false ]
         include:
-          # BoxLang CFML
-          - cfengine: "boxlang-cfml@1"
+          # BoxLang BE
+          - engine: "boxlang-cfml@be"
             coldboxVersion: "^8"
             jdkVersion: "21"
             experimental: true
-          - cfengine: "boxlang-cfml@be"
-            coldboxVersion: "^8"
-            jdkVersion: "21"
-            experimental: true
-          # ColdBox BE on all allowed distros
+          # ColdBox BE
           # This makes sure we don't have any issues with the BE of ColdBox
-          - cfengine: "boxlang-cfml@1"
-            coldboxVersion: "be"
-            jdkVersion: "21"
-            experimental: true
-          - cfengine: "adobe@2025"
+          - engine: "boxlang-cfml@1"
             coldboxVersion: "be"
             jdkVersion: "21"
             experimental: true
@@ -76,15 +72,6 @@ jobs:
           printf "DB_BUNDLENAME=com.mysql.cj\n" >> .env
           printf "DB_CONNECTIONSTRING=jdbc:mysql://127.0.0.1:3306/contentbox?useSSL=false&useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&useLegacyDatetimeCode=true\n" >> .env
 
-      - name: Add Hibernate Logging
-        if: contains( matrix.cfengine, 'adobe' )
-        run: |
-          # Log4j Hibernate Debug
-          mkdir -p .engines/acf2023/WEB-INF/cfusion/lib/
-          mkdir -p .engines/acf2025/WEB-INF/cfusion/lib/
-          cp build/resources/log4j.properties .engines/acf2023/WEB-INF/cfusion/lib/
-          cp build/resources/log4j.properties .engines/acf2025/WEB-INF/cfusion/lib/
-
       - name: Install Test Harness with ColdBox ${{ matrix.coldboxVersion }}
         run: |
           # Seed ColdBox Version
@@ -92,10 +79,10 @@ jobs:
           # Install Dependencies
           box run-script contentbox:install
 
-      - name: Start ${{ matrix.cfengine }} Server
+      - name: Start ${{ matrix.engine }} Server
         run: |
           # Startup the Server
-          box server start serverConfigFile="server-${{ matrix.cfengine }}.json" --noSaveSettings --debug
+          box server start serverConfigFile="server-${{ matrix.engine }}.json" --noSaveSettings --debug
           # Test site build up
           curl http://127.0.0.1:8589
 
@@ -113,11 +100,53 @@ jobs:
         run: |
           curl "http://127.0.0.1:8589/index.cfm/cbswagger?debugmode=false&debugpassword=cb" -o "tests/results/contentbox-swagger.json"
 
+      - name: List Test Result Files
+        if: always()
+        run: ls -lR tests/results 2>/dev/null || echo "No test result files were written"
+
+      # Publishes a "Test Report" check run with every spec, its error and stack trace,
+      # annotations on the PR diff, and a summary on the workflow run page
+      - name: Publish Test Report
+        if: always()
+        uses: dorny/test-reporter@v2
+        with:
+          name: Test Report (${{ matrix.engine }}, coldbox ${{ matrix.coldboxVersion }})
+          path: "tests/results/**/*.xml"
+          reporter: java-junit
+          list-suites: all
+          list-tests: failed
+          fail-on-error: false
+          fail-on-empty: false
+
+      # Also print the failed specs at the end of the log, so they are not buried in server output
+      - name: Print Failed Specs
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          failed = []
+          total = 0
+          for path in glob.glob("tests/results/**/*.xml", recursive=True):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  total += 1
+                  problem = case.find("failure")
+                  if problem is None:
+                      problem = case.find("error")
+                  if problem is not None:
+                      failed.append((case.get("classname"), case.get("name"), problem.get("message") or (problem.text or "").strip()[:500]))
+
+          print(f"{total} specs, {len(failed)} failed")
+          for suite, name, message in failed:
+              print(f"::error title={suite} > {name}::{message}")
+          EOF
+
       - name: Upload Test Results Artifacts
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: contentbox-test-results-${{ matrix.cfengine }}-coldbox${{ matrix.coldboxVersion }}-experimental-${{ matrix.experimental }}
+          name: contentbox-test-results-${{ matrix.engine }}-coldbox${{ matrix.coldboxVersion }}-experimental-${{ matrix.experimental }}
           path: |
             tests/results/**/*
 
@@ -129,48 +158,21 @@ jobs:
           SLACK_COLOR: ${{ job.status }} # or a specific color like 'green' or '#ff00ff'
           SLACK_ICON_EMOJI: ":bell:"
           SLACK_MESSAGE: 'ContentBox tests failed :cry:, check them out here: https://github.com/Ortus-Solutions/ContentBox/actions'
-          SLACK_TITLE: ContentBox Tests For ${{ matrix.cfengine }} failed
+          SLACK_TITLE: ContentBox Tests For ${{ matrix.engine }} failed
           SLACK_USERNAME: CI
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
 
       - name: Failure Debugging Info
         if: ${{ failure() }}
         run: |
-          if [[ "{{ matrix.cfengine }}" == "adobe@2023" ]] ; then
-            cat .engines/acf2023/WEB-INF/cfusion/logs/hibernatesql.log
-          fi
-          if [[ "{{ matrix.cfengine }}" == "adobe@2025" ]] ; then
-            cat .engines/acf2025/WEB-INF/cfusion/logs/hibernatesql.log
-          fi
-          box server info serverConfigFile="server-${{ matrix.cfengine }}.json" --json
-          box server log serverConfigFile="server-${{ matrix.cfengine }}.json"
+          box server info serverConfigFile="server-${{ matrix.engine }}.json" --json
+          box server log serverConfigFile="server-${{ matrix.engine }}.json"
 
       - name: Upload Debugging Info To Artifacts
         if: ${{ failure() && !startsWith( 'pull_request', github.event_name ) }}
         uses: actions/upload-artifact@v7
         with:
-          name: Failure Debugging Info - ${{ matrix.cfengine }} jdk:${{ matrix.jdkVersion }} coldbox:${{ matrix.coldboxVersion }}
+          name: Failure Debugging Info - ${{ matrix.engine }} jdk:${{ matrix.jdkVersion }} coldbox:${{ matrix.coldboxVersion }}
           path: |
             .engine/**/logs/*
             .engine/**/WEB-INF/cfusion/logs/*
-
-  # Publish Test Results
-  publish_test_results:
-    name: Publish Test Results
-    needs: tests
-    runs-on: ubuntu-latest
-    permissions:
-      checks: write
-    if: always()
-    steps:
-      # Download the test results
-      - name: Download Artifacts
-        uses: actions/download-artifact@v8
-        with:
-          path: artifacts
-
-      - name: Publish Test Results
-        uses: EnricoMi/publish-unit-test-result-action@v2
-        with:
-          files: artifacts/**/*.xml
-          compare_to_earlier_commit: false

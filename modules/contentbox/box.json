@@ -26,17 +26,17 @@
         "Curt Gratz <gratz@computerknowhow.com>"
     ],
     "dependencies":{
-        "cborm":"^4.10.0",
-        "cbjavaloader":"^2.0.0",
-        "cbmailservices":"^2.0.0",
-        "cbsecurity":"^3.0.0",
+        "cborm":"^6.0.0",
+        "cbjavaloader":"^2.7.0",
+        "cbmailservices":"^2.14.0",
+        "cbsecurity":"^3.10.0",
         "cbfeeds":"^2.0.0",
-        "cbmessagebox":"^4.0.0",
-        "bcrypt":"^3.0.0",
-        "cbmarkdown":"^3.4.0",
-        "cbSwagger":"^3",
-        "jsonprettyprint":"^1.4.0",
-        "cbfs":"^1.0.2",
+        "cbmessagebox":"^4.1.0",
+        "bcrypt":"^3.2.0",
+        "cbmarkdown":"^3.7.0",
+        "cbSwagger":"^3.1.5",
+        "jsonprettyprint":"^1.4.2",
+        "cbfs":"^1.2.1",
         "cors":"^3.0.9"
     },
     "installPaths":{

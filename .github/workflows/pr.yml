@@ -10,9 +10,17 @@ on:
   # Manual runs for branches that do not have a PR yet
   workflow_dispatch:
 
+# Cancel running builds if another push to the PR is made while this build is running
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+      checks: write
     secrets: inherit
 
   # format_check:
