@@ -13,6 +13,8 @@ component extends="coldbox.system.Interceptor" {
 
 	property name="CBHelper" inject="id:CBHelper@contentbox";
 
+	property name="securityService" inject="securityService@contentbox";
+
 	/**
 	 * Configure CB Request
 	 */
@@ -35,6 +37,9 @@ component extends="coldbox.system.Interceptor" {
 		rc,
 		prc
 	) eventPattern="^contentbox\-ui" {
+		// cbsecurity only sets the user on authenticated requests, so make sure an (anonymous) author is always in the prc
+		param prc.oCurrentAuthor = variables.securityService.getAuthorSession();
+
 		// Verify ContentBox installer has been ran?
 		if ( !settingService.isCBReady() ) {
 			// Check if installer module exists, else throw exception
