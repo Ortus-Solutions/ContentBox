@@ -17,6 +17,9 @@ jobs:
   #############################################
   tests:
     uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+      checks: write
     secrets: inherit
 
   ##########################################################################################

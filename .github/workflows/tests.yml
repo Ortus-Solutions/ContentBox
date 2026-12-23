@@ -11,6 +11,9 @@ jobs:
   tests:
     name: Test Suites
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
     env:
       DB_USER: root
       DB_PASSWORD: root
@@ -97,6 +100,48 @@ jobs:
         run: |
           curl "http://127.0.0.1:8589/index.cfm/cbswagger?debugmode=false&debugpassword=cb" -o "tests/results/contentbox-swagger.json"
 
+      - name: List Test Result Files
+        if: always()
+        run: ls -lR tests/results 2>/dev/null || echo "No test result files were written"
+
+      # Publishes a "Test Report" check run with every spec, its error and stack trace,
+      # annotations on the PR diff, and a summary on the workflow run page
+      - name: Publish Test Report
+        if: always()
+        uses: dorny/test-reporter@v2
+        with:
+          name: Test Report (${{ matrix.engine }}, coldbox ${{ matrix.coldboxVersion }})
+          path: "tests/results/**/*.xml"
+          reporter: java-junit
+          list-suites: all
+          list-tests: failed
+          fail-on-error: false
+          fail-on-empty: false
+
+      # Also print the failed specs at the end of the log, so they are not buried in server output
+      - name: Print Failed Specs
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          failed = []
+          total = 0
+          for path in glob.glob("tests/results/**/*.xml", recursive=True):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  total += 1
+                  problem = case.find("failure")
+                  if problem is None:
+                      problem = case.find("error")
+                  if problem is not None:
+                      failed.append((case.get("classname"), case.get("name"), problem.get("message") or (problem.text or "").strip()[:500]))
+
+          print(f"{total} specs, {len(failed)} failed")
+          for suite, name, message in failed:
+              print(f"::error title={suite} > {name}::{message}")
+          EOF
+
       - name: Upload Test Results Artifacts
         if: always()
         uses: actions/upload-artifact@v7
@@ -131,24 +176,3 @@ jobs:
           path: |
             .engine/**/logs/*
             .engine/**/WEB-INF/cfusion/logs/*
-
-  # Publish Test Results
-  publish_test_results:
-    name: Publish Test Results
-    needs: tests
-    runs-on: ubuntu-latest
-    permissions:
-      checks: write
-    if: always()
-    steps:
-      # Download the test results
-      - name: Download Artifacts
-        uses: actions/download-artifact@v8
-        with:
-          path: artifacts
-
-      - name: Publish Test Results
-        uses: EnricoMi/publish-unit-test-result-action@v2
-        with:
-          files: artifacts/**/*.xml
-          compare_to_earlier_commit: false
