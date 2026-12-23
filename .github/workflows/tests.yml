@@ -19,19 +19,19 @@ jobs:
       fail-fast: false
       matrix:
         # BoxLang only: Hibernate 7 (bx-orm 2) is not available on Adobe or Lucee
-        cfengine: [ "boxlang-cfml@1" ]
+        engine: [ "boxlang-cfml@1" ]
         coldboxVersion: [ "^8" ]
         jdkVersion: [ "21" ]
         experimental: [ false ]
         include:
           # BoxLang BE
-          - cfengine: "boxlang-cfml@be"
+          - engine: "boxlang-cfml@be"
             coldboxVersion: "^8"
             jdkVersion: "21"
             experimental: true
           # ColdBox BE
           # This makes sure we don't have any issues with the BE of ColdBox
-          - cfengine: "boxlang-cfml@1"
+          - engine: "boxlang-cfml@1"
             coldboxVersion: "be"
             jdkVersion: "21"
             experimental: true
@@ -76,10 +76,10 @@ jobs:
           # Install Dependencies
           box run-script contentbox:install
 
-      - name: Start ${{ matrix.cfengine }} Server
+      - name: Start ${{ matrix.engine }} Server
         run: |
           # Startup the Server
-          box server start serverConfigFile="server-${{ matrix.cfengine }}.json" --noSaveSettings --debug
+          box server start serverConfigFile="server-${{ matrix.engine }}.json" --noSaveSettings --debug
           # Test site build up
           curl http://127.0.0.1:8589
 
@@ -101,7 +101,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: contentbox-test-results-${{ matrix.cfengine }}-coldbox${{ matrix.coldboxVersion }}-experimental-${{ matrix.experimental }}
+          name: contentbox-test-results-${{ matrix.engine }}-coldbox${{ matrix.coldboxVersion }}-experimental-${{ matrix.experimental }}
           path: |
             tests/results/**/*
 
@@ -113,21 +113,21 @@ jobs:
           SLACK_COLOR: ${{ job.status }} # or a specific color like 'green' or '#ff00ff'
           SLACK_ICON_EMOJI: ":bell:"
           SLACK_MESSAGE: 'ContentBox tests failed :cry:, check them out here: https://github.com/Ortus-Solutions/ContentBox/actions'
-          SLACK_TITLE: ContentBox Tests For ${{ matrix.cfengine }} failed
+          SLACK_TITLE: ContentBox Tests For ${{ matrix.engine }} failed
           SLACK_USERNAME: CI
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
 
       - name: Failure Debugging Info
         if: ${{ failure() }}
         run: |
-          box server info serverConfigFile="server-${{ matrix.cfengine }}.json" --json
-          box server log serverConfigFile="server-${{ matrix.cfengine }}.json"
+          box server info serverConfigFile="server-${{ matrix.engine }}.json" --json
+          box server log serverConfigFile="server-${{ matrix.engine }}.json"
 
       - name: Upload Debugging Info To Artifacts
         if: ${{ failure() && !startsWith( 'pull_request', github.event_name ) }}
         uses: actions/upload-artifact@v7
         with:
-          name: Failure Debugging Info - ${{ matrix.cfengine }} jdk:${{ matrix.jdkVersion }} coldbox:${{ matrix.coldboxVersion }}
+          name: Failure Debugging Info - ${{ matrix.engine }} jdk:${{ matrix.jdkVersion }} coldbox:${{ matrix.coldboxVersion }}
           path: |
             .engine/**/logs/*
             .engine/**/WEB-INF/cfusion/logs/*
