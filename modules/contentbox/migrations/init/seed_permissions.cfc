@@ -189,7 +189,7 @@ component {
 				( thisPerm ) => {
 					thisPerm[ "permissionID" ] = createUUID()
 					thisPerm[ "isDeleted" ] = falseBinding
-					thisPerm[ "createdDate" ] = thisPerm[ "modifiedDate" ] = now()
+					thisPerm[ "createdDate" ] = thisPerm[ "modifiedDate" ] = { value : now(), sqltype : "timestamp" }
 					return thisPerm
 				}
 			)
