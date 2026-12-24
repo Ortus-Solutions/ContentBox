@@ -7,8 +7,7 @@
         }
     },
     "JVM": {
-        "heapSize": "768",
-		"args": "-Dcom.sun.net.ssl.enableECC=false"
+        "heapSize": "768"
 	},
 	"openBrowserURL" : "/",
     "trayicon":"modules_app/contentbox-custom/_content/ContentBoxIcon300.png",
