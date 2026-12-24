@@ -240,8 +240,16 @@
 		getSensitiveColumnCollations()
 			.filter( ( item ) => !len( targetTable ) || item.table == targetTable )
 			.each( ( item ) => {
-				// Skip tables or columns this install does not have
-				if ( !hasColumn( item.table, item.column ) ) {
+				// Skip tables or columns this install does not have, only looking at the current database
+				if (
+					!queryExecute(
+						"SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :tableName AND column_name = :columnName",
+						{
+							tableName  : item.table,
+							columnName : item.column
+						}
+					).recordCount
+				) {
 					return;
 				}
 				var nullability = item.nullable ? "NULL" : "NOT NULL";
