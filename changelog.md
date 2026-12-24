@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+-   [CONTENTBOX-1603](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1603) - The admin subscribers page no longer fails on PostgreSQL: the comment subscription grouping selects the content key and title only and loads the content entities separately
+
 ## [6.3.5] - 2026-12-23
 
 ### Fixed
