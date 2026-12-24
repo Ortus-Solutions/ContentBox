@@ -4,7 +4,7 @@
         "migrationsDirectory": "modules/contentbox/migrations/",
 		"seedsDirectory": "tests/resources/seeds/",
         "properties": {
-            "defaultGrammar": "AutoDiscover@qb",
+            "defaultGrammar": "${DB_GRAMMAR:AutoDiscover@qb}",
 			"schema" : "${DB_SCHEMA}",
             "migrationsTable": "cfmigrations",
             "connectionInfo": {
@@ -23,7 +23,7 @@
         "migrationsDirectory": "resources/database/migrations/",
 		"seedsDirectory": "resources/database/seeds/",
         "properties": {
-            "defaultGrammar": "AutoDiscover@qb",
+            "defaultGrammar": "${DB_GRAMMAR:AutoDiscover@qb}",
 			"schema" : "${DB_SCHEMA}",
             "migrationsTable": "cfmigrations_app",
             "connectionInfo": {

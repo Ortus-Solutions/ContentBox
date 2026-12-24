@@ -25,6 +25,14 @@
 	}
 
 	/**
+	 * Is the default datasource a PostgreSQL database?
+	 */
+	boolean function isPostgreSQL() {
+		dbinfo name="local.dbVersion" type="version";
+		return findNoCase( "postgresql", dbVersion.database_productname ) > 0;
+	}
+
+	/**
 	 * Is the current database MySQL or MariaDB?
 	 * VERSION() exists on those and on PostgreSQL (which reports "PostgreSQL"), and fails on MSSQL and Oracle.
 	 */
