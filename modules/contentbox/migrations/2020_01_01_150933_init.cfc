@@ -60,6 +60,8 @@ component {
 							true
 						);
 						new "init.create_#migration#"().up( schema, query );
+						// Strict (accent sensitive) collations for emails, usernames, hashes and tokens. MySQL 8+ only.
+						hardenSensitiveCollations( record.table );
 
 						if ( migration == "permissions" ) {
 							systemOutput( "- Seeding permissions...", true );
