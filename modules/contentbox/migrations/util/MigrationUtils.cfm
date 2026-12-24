@@ -17,12 +17,34 @@
 	}
 
 	/**
+	 * Is the default datasource a SQLite database?
+	 */
+	boolean function isSQLite() {
+		dbinfo name="local.dbVersion" type="version";
+		return findNoCase( "sqlite", dbVersion.database_productname ) > 0;
+	}
+
+	/**
 	 * Verify if a table has a column or not
 	 *
 	 * @targetTable The table to check
 	 * @targetcolumn The column to check
 	 */
 	boolean function hasColumn( targetTable, targetColumn ) {
+
+		// SQLite has no information_schema and dbinfo fails on its CURRENT_TIMESTAMP defaults
+		if ( isSQLite() ) {
+			if ( !reFind( "^[A-Za-z0-9_]+$", arguments.targetTable ) ) {
+				return false;
+			}
+			var columns = queryExecute( "PRAGMA table_info(#arguments.targetTable#)" );
+			for ( var thisColumn in columns ) {
+				if ( compareNoCase( thisColumn.name, arguments.targetColumn ) == 0 ) {
+					return true;
+				}
+			}
+			return false;
+		}
 
 		try{
 			// Use information_schema directly so the check is dialect-safe (cfdbinfo lowercases
