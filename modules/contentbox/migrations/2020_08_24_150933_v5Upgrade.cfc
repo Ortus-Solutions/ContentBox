@@ -7,7 +7,7 @@ component {
 	// Include Utils
 	include template="./util/MigrationUtils.cfm";
 
-	variables.today = now();
+	variables.today = { value : now(), sqltype : "timestamp" };
 	variables.siteTables = [ "cb_category", "cb_content", "cb_menu", "cb_setting"];
 	variables.newPermissions = [
 		{

@@ -7,16 +7,16 @@ component {
 		var admin = {
 			"roleID"      : createUUID(),
 			"isDeleted"   : falseBinding,
-			"createdDate" : now(),
-			"modifiedDate": now(),
+			"createdDate" : { value : now(), sqltype : "timestamp" },
+			"modifiedDate": { value : now(), sqltype : "timestamp" },
 			"role"        : "Administrator",
 			"description" : "A ContentBox Administrator"
 		}
 		var editor = {
 			"roleID"      : createUUID(),
 			"isDeleted"   : falseBinding,
-			"createdDate" : now(),
-			"modifiedDate": now(),
+			"createdDate" : { value : now(), sqltype : "timestamp" },
+			"modifiedDate": { value : now(), sqltype : "timestamp" },
 			"role"        : "Editor",
 			"description" : "A ContentBox Editor"
 		}
