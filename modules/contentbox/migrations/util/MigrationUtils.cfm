@@ -17,6 +17,18 @@
 	}
 
 	/**
+	 * Is the current database MySQL or MariaDB?
+	 * VERSION() exists on those and on PostgreSQL (which reports "PostgreSQL"), and fails on MSSQL and Oracle.
+	 */
+	boolean function isMySQLFamily() {
+		try {
+			return !findNoCase( "postgresql", queryExecute( "SELECT VERSION() AS v" ).v[ 1 ] );
+		} catch ( any e ) {
+			return false;
+		}
+	}
+
+	/**
 	 * Verify if a table has a column or not
 	 *
 	 * @targetTable The table to check
@@ -29,8 +41,11 @@
 			// table names which breaks on PostgreSQL). Compare names case-insensitively, like the
 			// dbinfo fallback below: callers pass camel-case names ("FK_siteID") while PostgreSQL
 			// stores unquoted or lowercased identifiers in lowercase ("fk_siteid").
+			// On MySQL/MariaDB a schema is a database and information_schema lists every database on the server,
+			// so restrict to the current one. PostgreSQL and MSSQL only expose the current database already.
+			var schemaFilter = isMySQLFamily() ? " AND table_schema = DATABASE()" : "";
 			var result = queryExecute(
-				"SELECT 1 FROM information_schema.columns WHERE lower(table_name) = lower(:tableName) AND lower(column_name) = lower(:columnName)",
+				"SELECT 1 FROM information_schema.columns WHERE lower(table_name) = lower(:tableName) AND lower(column_name) = lower(:columnName)#schemaFilter#",
 				{
 					tableName  : arguments.targetTable,
 					columnName : arguments.targetColumn
@@ -187,5 +202,68 @@
 			.from( "cb_permissions" )
 			.whereIn( "permission", arguments.permission )
 			.delete();
+	}
+
+	/**
+	 * Is the current database MySQL 8+?
+	 * The utf8mb4_0900_* collations only exist there (not on MariaDB, PostgreSQL, MSSQL or Oracle).
+	 */
+	boolean function isMySQL8() {
+		try {
+			var version = queryExecute( "SELECT VERSION() AS v" ).v[ 1 ];
+			return !findNoCase( "mariadb", version ) && reFind( "^(8|9)\.", version ) > 0;
+		} catch ( any e ) {
+			return false;
+		}
+	}
+
+	/**
+	 * Columns that are matched against user supplied input and must NOT use an accent-insensitive collation.
+	 * Why: with utf8mb4_0900_ai_ci (the MySQL 8 default) `bennadel@gmaíl.com` equals `bennadel@gmail.com`,
+	 * which can log an attacker into someone else's account.
+	 * - as_ci : accent sensitive, case insensitive (emails, usernames)
+	 * - bin   : byte for byte (password hashes, tokens)
+	 *
+	 * @see https://www.bennadel.com/blog/4948-fixing-a-vulnerability-in-my-user-lookup-logic-in-coldfusion.htm
+	 */
+	array function getSensitiveColumnCollations() {
+		var as_ci = "utf8mb4_0900_as_ci";
+		var bin   = "utf8mb4_0900_bin";
+		return [
+			{ table : "cb_author", column : "email", type : "varchar(255)", nullable : false, collation : as_ci },
+			{ table : "cb_author", column : "username", type : "varchar(100)", nullable : false, collation : as_ci },
+			{ table : "cb_author", column : "password", type : "varchar(100)", nullable : false, collation : bin },
+			{ table : "cb_comment", column : "authorEmail", type : "varchar(255)", nullable : false, collation : as_ci },
+			{ table : "cb_subscribers", column : "subscriberEmail", type : "varchar(255)", nullable : false, collation : as_ci },
+			{ table : "cb_subscribers", column : "subscriberToken", type : "varchar(255)", nullable : false, collation : bin },
+			{ table : "cb_subscriptions", column : "subscriptionToken", type : "varchar(255)", nullable : false, collation : bin },
+			{ table : "cb_loginAttempts", column : "value", type : "varchar(255)", nullable : false, collation : as_ci },
+			{ table : "cb_content", column : "passwordProtection", type : "varchar(100)", nullable : true, collation : bin }
+		];
+	}
+
+	/**
+	 * Apply the strict collations to the sensitive columns. MySQL 8+ only, a no-op everywhere else.
+	 * Safe to run repeatedly and only ever makes comparisons stricter, so it cannot create duplicates.
+	 *
+	 * @targetTable Only harden the columns of this table, leave empty for all tables
+	 */
+	function hardenSensitiveCollations( string targetTable = "" ) {
+		if ( !isMySQL8() ) {
+			return;
+		}
+		getSensitiveColumnCollations()
+			.filter( ( item ) => !len( targetTable ) || item.table == targetTable )
+			.each( ( item ) => {
+				// Skip tables or columns this install does not have
+				if ( !hasColumn( item.table, item.column ) ) {
+					return;
+				}
+				var nullability = item.nullable ? "NULL" : "NOT NULL";
+				queryExecute(
+					"ALTER TABLE `#item.table#` MODIFY `#item.column#` #item.type# CHARACTER SET utf8mb4 COLLATE #item.collation# #nullability#"
+				);
+				systemOutput( "√ - Collation #item.collation# set on #item.table#.#item.column#", true );
+			} );
 	}
 </cfscript>
