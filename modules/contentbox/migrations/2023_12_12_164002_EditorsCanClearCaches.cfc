@@ -12,7 +12,7 @@ component {
 	include template="./util/MigrationUtils.cfm";
 
 	function up( schema, qb ) {
-		var today = now();
+		var today = { value : now(), sqltype : "timestamp" };
 		var permID = createUUID();
 		if (
 			!qb
