@@ -17,6 +17,18 @@
 	}
 
 	/**
+	 * Is the current database MySQL or MariaDB?
+	 * VERSION() exists on those and on PostgreSQL (which reports "PostgreSQL"), and fails on MSSQL and Oracle.
+	 */
+	boolean function isMySQLFamily() {
+		try {
+			return !findNoCase( "postgresql", queryExecute( "SELECT VERSION() AS v" ).v[ 1 ] );
+		} catch ( any e ) {
+			return false;
+		}
+	}
+
+	/**
 	 * Verify if a table has a column or not
 	 *
 	 * @targetTable The table to check
@@ -29,8 +41,11 @@
 			// table names which breaks on PostgreSQL). Compare names case-insensitively, like the
 			// dbinfo fallback below: callers pass camel-case names ("FK_siteID") while PostgreSQL
 			// stores unquoted or lowercased identifiers in lowercase ("fk_siteid").
+			// On MySQL/MariaDB a schema is a database and information_schema lists every database on the server,
+			// so restrict to the current one. PostgreSQL and MSSQL only expose the current database already.
+			var schemaFilter = isMySQLFamily() ? " AND table_schema = DATABASE()" : "";
 			var result = queryExecute(
-				"SELECT 1 FROM information_schema.columns WHERE lower(table_name) = lower(:tableName) AND lower(column_name) = lower(:columnName)",
+				"SELECT 1 FROM information_schema.columns WHERE lower(table_name) = lower(:tableName) AND lower(column_name) = lower(:columnName)#schemaFilter#",
 				{
 					tableName  : arguments.targetTable,
 					columnName : arguments.targetColumn
@@ -240,16 +255,8 @@
 		getSensitiveColumnCollations()
 			.filter( ( item ) => !len( targetTable ) || item.table == targetTable )
 			.each( ( item ) => {
-				// Skip tables or columns this install does not have, only looking at the current database
-				if (
-					!queryExecute(
-						"SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :tableName AND column_name = :columnName",
-						{
-							tableName  : item.table,
-							columnName : item.column
-						}
-					).recordCount
-				) {
+				// Skip tables or columns this install does not have
+				if ( !hasColumn( item.table, item.column ) ) {
 					return;
 				}
 				var nullability = item.nullable ? "NULL" : "NOT NULL";
