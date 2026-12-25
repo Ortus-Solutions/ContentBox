@@ -7,6 +7,9 @@
  */
 component extends="SubscriptionService" singleton {
 
+	// DI
+	property name="contentService" inject="contentService@contentbox";
+
 	function init() {
 		super.init(
 				entityName      = "cbCommentSubscription",
@@ -25,7 +28,10 @@ component extends="SubscriptionService" singleton {
 	array function getGroupedSubscriptions( required numeric max = 0 ) {
 		if ( !arguments.max ) {
 			var sortOrder = "title ASC";
-			var groupProperty = "content.title:title,relatedContent";
+			// Group by the key and the title only. Projecting the whole content entity makes Hibernate select every
+			// column of its joined subclass tables (entry, page, content store), and PostgreSQL rejects those in a
+			// group by because they are not grouped. The entities are loaded with a second query below.
+			var groupProperty = "content.contentID:contentID,content.title:title";
 			var countAlias = "subscriberCount";
 		} else {
 			var sortOrder = "value DESC";
@@ -33,7 +39,7 @@ component extends="SubscriptionService" singleton {
 			var countAlias = "value";
 		}
 
-		return newCriteria()
+		var results = newCriteria()
 			.joinTo( "relatedContent", "content" )
 			.withProjections(
 				groupProperty = groupProperty,
@@ -41,6 +47,20 @@ component extends="SubscriptionService" singleton {
 			)
 			.asStruct()
 			.list( sortOrder = sortOrder, max = arguments.max );
+
+		if ( !arguments.max && results.len() ) {
+			var contentByID = variables.contentService
+				.getAll( id = results.map( ( row ) => row.contentID ) )
+				.reduce( ( map, content ) => {
+					map[ content.getContentID() ] = content;
+					return map;
+				}, {} );
+			results.each( ( row ) => {
+				row[ "relatedContent" ] = contentByID[ row.contentID ];
+			} );
+		}
+
+		return results;
 	}
 
 	/**
