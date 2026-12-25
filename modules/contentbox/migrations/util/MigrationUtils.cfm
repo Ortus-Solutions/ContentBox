@@ -33,6 +33,34 @@
 	}
 
 	/**
+	 * On PostgreSQL, stop unless the migrations run with a grammar that lowercases identifiers.
+	 *
+	 * qb quotes every identifier it creates, and ContentBox queries use the same names unquoted, which PostgreSQL
+	 * folds to lowercase. Without a lowercase grammar the tables and columns are created mixed case and the site
+	 * cannot find them, with errors like `column fk_siteid does not exist`. This checks what the active grammar
+	 * actually does to a mixed case name instead of trusting a class name. Does nothing on other databases.
+	 * Call it first in every migration that creates or alters tables, as long as PostgreSQL is supported.
+	 *
+	 * @schema The qb schema builder passed to the migration
+	 *
+	 * @throws ContentBox.PostgreSQLGrammarRequired
+	 */
+	function requireLowercaseGrammarOnPostgreSQL( required schema ) {
+		if ( !isPostgreSQL() ) {
+			return;
+		}
+		var wrapped = arguments.schema.getGrammar().wrapValue( "ContentBoxCheck" );
+		// compare() is case sensitive, unlike the != operator
+		if ( compare( wrapped, lCase( wrapped ) ) != 0 ) {
+			throw(
+				type    = "ContentBox.PostgreSQLGrammarRequired",
+				message = "These migrations are running on PostgreSQL without a lowercase qb grammar, so tables and columns would be created in mixed case and ContentBox could not find them.",
+				detail  = "Set DB_GRAMMAR in your .env to a grammar that lowercases identifiers (see .env.template), and keep it set for the life of the database. `contentbox install` does this for PostgreSQL installs."
+			);
+		}
+	}
+
+	/**
 	 * Is the current database MySQL or MariaDB?
 	 * VERSION() exists on those and on PostgreSQL (which reports "PostgreSQL"), and fails on MSSQL and Oracle.
 	 */

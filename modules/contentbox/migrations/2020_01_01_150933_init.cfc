@@ -8,6 +8,9 @@ component {
 	include template="./util/MigrationUtils.cfm";
 
 	function up( schema, query ) {
+		// PostgreSQL needs a lowercase grammar, stop early with a clear message if it is missing
+		requireLowercaseGrammarOnPostgreSQL( schema );
+
 		// In order of dependency
 		var migrations = [
 			"sites"                   : { table: "cb_site" },
