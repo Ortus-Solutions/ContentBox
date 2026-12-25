@@ -55,7 +55,7 @@
 			throw(
 				type    = "ContentBox.PostgreSQLGrammarRequired",
 				message = "These migrations are running on PostgreSQL without a lowercase qb grammar, so tables and columns would be created in mixed case and ContentBox could not find them.",
-				detail  = "Set DB_GRAMMAR in your .env to a grammar that lowercases identifiers (see .env.template), and keep it set for the life of the database. `contentbox install` does this for PostgreSQL installs."
+				detail  = "Set DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli in your .env (it needs the contentbox-cli module, see .env.template), and keep it set for the life of the database. `contentbox install` does this for PostgreSQL installs."
 			);
 		}
 	}

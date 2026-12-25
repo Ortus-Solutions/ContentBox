@@ -3,7 +3,8 @@
  *
  * Older installs were created by qb with quoted mixed-case names ("FK_siteID"), but ContentBox queries use the
  * same names unquoted and PostgreSQL folds those to lowercase, so the site cannot find them.
- * New installs are created in lowercase by the PostgresLowercaseGrammar, this migration fixes existing databases.
+ * New installs are created in lowercase by the PostgresLowercaseGrammar that ships with contentbox-cli, this
+ * migration fixes existing databases.
  * Run it with the same grammar your later migrations will use (see DB_GRAMMAR in .env.template).
  *
  * It only touches ContentBox tables (the cb_ prefix and the cbsecurity_logs table that ContentBox creates for
