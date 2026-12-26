@@ -229,9 +229,26 @@ component {
 	function afterConfigurationLoad( event, data, rc, prc ) {
 		// Discover all widgets
 		wirebox.getInstance( "widgetservice@contentbox" ).getWidgets();
+		// Set ContentBox up from the CONTENTBOX_ADMIN_* environment variables, if they are present
+		autoSetup();
 	}
 
 	/************************************** PRIVATE *********************************************/
+
+	/**
+	 * Sets up ContentBox (admin, default site, settings, security rules) from the CONTENTBOX_ADMIN_*
+	 * environment variables when ContentBox is not set up yet. Does nothing when it is already set up
+	 * or when the required variables are missing. Used by Docker, Express and WAR installs.
+	 * The database must have its schema already, see CONTENTBOX_AUTO_MIGRATE.
+	 */
+	private function autoSetup(){
+		var setupService = wirebox.getInstance( "SetupService@contentbox" );
+		if ( setupService.isSetup() || !setupService.hasEnvironmentOptions() ) {
+			return;
+		}
+		log.info( "ContentBox is not set up and the CONTENTBOX_ADMIN_* variables are present, running setup" );
+		setupService.setup( setupService.getOptionsFromEnvironment() );
+	}
 
 	/**
 	 * Verify the custom module exists. If not, we will auto-generate one to avoid conflicts
