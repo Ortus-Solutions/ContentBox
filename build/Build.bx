@@ -6,7 +6,7 @@
  *
  *   CONTENTBOX_BUILD_VERSION=7.0.0 CONTENTBOX_BUILD_NUMBER=12 CONTENTBOX_BUILD_BRANCH=master box task run build/Build.bx module
  *
- * Targets: module, site, checksums, all. Every target also accepts `version`, `buildNumber` and `branch` arguments
+ * Targets: module, site, war, express, checksums, all. Every target also accepts `version`, `buildNumber` and `branch` arguments
  * when it is called from another BoxLang class. CONTENTBOX_BUILD_VERSION is required, the build number defaults to 0
  * and the branch to development.
  * On the `development` branch the artifacts are named as a snapshot, on any other branch they carry the build number.
@@ -27,6 +27,19 @@ class {
 	variables.TUCKEY_VERSION  = "5.1.3";
 	variables.TUCKEY_SHA256   = "9bfe1cd61c06c18fb0aba1175347bb4a23f2c34af56f8eb01a5d7753a1f2dd5c";
 	variables.TUCKEY_URL      = "https://repo1.maven.org/maven2/org/tuckey/urlrewritefilter/{version}/urlrewritefilter-{version}.jar";
+	// Express: BoxLang MiniServer and the Liberica JDK Lite runtime for each platform. Downloads are verified by SHA-256.
+	variables.MINISERVER_VERSION = "1.20.1";
+	variables.MINISERVER_SHA256  = "f45738d91a5658b5d41509b461863c7b66ddadd539979b60cecc57c7fa8bfb6e";
+	variables.MINISERVER_URL     = "https://downloads.ortussolutions.com/ortussolutions/boxlang-runtimes/boxlang-miniserver/{version}/boxlang-miniserver-{version}.zip";
+	variables.JDK_VERSION        = "21.0.13+11";
+	variables.JDK_URL            = "https://github.com/bell-sw/Liberica/releases/download/{version}/bellsoft-jdk{version}-{platform}-lite.{ext}";
+	variables.EXPRESS_PLATFORMS  = {
+		"linux-amd64"   : { ext : "tar.gz", sha256 : "512beb9df5cc119147774c3ebb456606d70e8169babc785e08d4562502718a1e" },
+		"linux-aarch64" : { ext : "tar.gz", sha256 : "bd319112ac365aa9d76f69261474f2de064dcd58a96fec217d9d0d60aceef164" },
+		"macos-amd64"   : { ext : "tar.gz", sha256 : "c63fea0dc3be46b4934d6f81a56d166048706f131ee8147f58ad74b0469bbac2" },
+		"macos-aarch64" : { ext : "tar.gz", sha256 : "ca6ba01f082cf0a1b4e3acdfdbce37bc0d8ee8ff828e07fd6f9be953955d07d7" },
+		"windows-amd64" : { ext : "zip", sha256 : "72deb69574126a2dd13e684644f0b545607796c8783ce02818eb8bb66af05778" }
+	};
 	// The BoxLang modules installed in the home of the packaged runtimes
 	variables.BX_MODULES = [
 		"bx-orm@2.1.1", "bx-compat-cfml@1.40.0", "bx-esapi@1.12.0", "bx-mail@1.4.16", "bx-pdf@1.6.10",
@@ -143,8 +156,7 @@ class {
 	function war( string version = "", string buildNumber = "", string branch = "" ){
 		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
 		var dir = ctx.buildDir & "/war";
-		module( ctx.version, ctx.buildNumber, ctx.branch );
-		site( ctx.version, ctx.buildNumber, ctx.branch );
+		ensureBase( ctx );
 		freshDir( dir );
 
 		assembleApp( ctx, dir );
@@ -160,12 +172,77 @@ class {
 		download( variables.TUCKEY_URL.replace( "{version}", variables.TUCKEY_VERSION, "all" ), dir & "/WEB-INF/lib/urlrewritefilter-#variables.TUCKEY_VERSION#.jar", variables.TUCKEY_SHA256 );
 
 		// The servlet uses WEB-INF/boxlang as its BoxLang home
-		boxlangHome( ctx, dir & "/WEB-INF/boxlang" );
+		copyTree( homeDir( ctx ), dir & "/WEB-INF/boxlang", [] );
 
 		var war = ctx.exports & "/contentbox-#ctx.version#.war";
 		zipDirectory( dir, war );
 		print.line( "Built " & war ).toConsole();
 		return war;
+	}
+
+	/**
+	 * Build Express: a self contained ContentBox with a BoxLang MiniServer and a Liberica JDK Lite runtime.
+	 * artifacts/contentbox/{version}/contentbox-express-{version}-{platform}.tar.gz (.zip on Windows)
+	 *
+	 * @platform linux-amd64 (default), linux-aarch64, macos-amd64, macos-aarch64, windows-amd64 or all. From the task runner set CONTENTBOX_BUILD_PLATFORM.
+	 */
+	function express( string version = "", string buildNumber = "", string branch = "", string platform = "" ){
+		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
+		if ( !len( arguments.platform ) ) {
+			var envPlatform = createObject( "java", "java.lang.System" ).getenv( "CONTENTBOX_BUILD_PLATFORM" );
+			arguments.platform = isNull( envPlatform ) ? "linux-amd64" : envPlatform;
+		}
+		if ( arguments.platform == "all" ) {
+			return variables.EXPRESS_PLATFORMS.keyArray().map( ( p ) => express( ctx.version, ctx.buildNumber, ctx.branch, p ) );
+		}
+		if ( !variables.EXPRESS_PLATFORMS.keyExists( arguments.platform ) ) {
+			throw( type = "Build.UnknownPlatform", message = "Unknown platform [#arguments.platform#], use one of #variables.EXPRESS_PLATFORMS.keyList()# or all" );
+		}
+		var jdk       = variables.EXPRESS_PLATFORMS[ arguments.platform ];
+		var isWindows = arguments.platform.startsWith( "windows" );
+		var work      = ctx.buildDir & "/express/" & arguments.platform;
+		var dir       = work & "/contentbox-express";
+		ensureBase( ctx );
+		freshDir( work );
+		directoryCreate( dir, true, true );
+
+		assembleApp( ctx, dir & "/app" );
+		copyTree( homeDir( ctx ), dir & "/boxlang", [] );
+
+		// MiniServer
+		var downloads = ctx.buildDir & "/downloads";
+		directoryCreate( downloads, true, true );
+		var msZip = download( variables.MINISERVER_URL.replace( "{version}", variables.MINISERVER_VERSION, "all" ), downloads & "/boxlang-miniserver-#variables.MINISERVER_VERSION#.zip", variables.MINISERVER_SHA256 );
+		extractArchive( msZip, dir & "/miniserver" );
+		makeExecutable( dir & "/miniserver/bin/boxlang-miniserver" );
+
+		// Java runtime: unpack, find the folder that holds bin/java and move it to jre
+		var jdkUrl     = variables.JDK_URL.replace( "{version}", variables.JDK_VERSION, "all" ).replace( "{platform}", arguments.platform ).replace( "{ext}", jdk.ext );
+		var jdkArchive = download( jdkUrl, downloads & "/jdk-#variables.JDK_VERSION#-#arguments.platform#.#jdk.ext#", jdk.sha256 );
+		var jdkTemp    = work & "/jdk-unpack";
+		extractArchive( jdkArchive, jdkTemp );
+		directoryMove( javaHomeIn( jdkTemp ), dir & "/jre" );
+
+		// Launchers
+		var resources = ctx.root & "/build/resources/express";
+		fileCopy( resources & "/README.txt", dir & "/README.txt" );
+		fileCopy( resources & ( isWindows ? "/start.bat" : "/start.sh" ), dir & ( isWindows ? "/start.bat" : "/start.sh" ) );
+		if ( !isWindows ) {
+			makeExecutable( dir & "/start.sh" );
+		}
+
+		var artifact = ctx.exports & "/contentbox-express-#ctx.version#-#arguments.platform#.#jdk.ext#";
+		if ( fileExists( artifact ) ) {
+			fileDelete( artifact );
+		}
+		if ( isWindows ) {
+			compress( format = "zip", source = dir, destination = artifact, includeBaseFolder = true );
+		} else {
+			runProcess( [ "tar", "-czf", artifact, "-C", work, "contentbox-express" ] );
+		}
+		directoryDelete( jdkTemp, true );
+		print.line( "Built " & artifact ).toConsole();
+		return artifact;
 	}
 
 	/**
@@ -232,6 +309,107 @@ class {
 	}
 
 	/**
+	 * Build the module and the site once per run, the WAR and Express are assembled from them
+	 */
+	private function ensureBase( required struct ctx ){
+		if ( !variables.keyExists( "baseBuilt" ) ) {
+			module( ctx.version, ctx.buildNumber, ctx.branch );
+			site( ctx.version, ctx.buildNumber, ctx.branch );
+			variables.baseBuilt = true;
+		}
+	}
+
+	/**
+	 * The BoxLang home shared by the WAR and Express, built once per run and rebuilt when the module list changes
+	 */
+	private string function homeDir( required struct ctx ){
+		var home   = ctx.buildDir & "/boxlang-home";
+		var marker = home & "/installed-modules.txt";
+		var wanted = variables.BX_MODULES.toList( "," );
+		if ( !fileExists( marker ) || fileRead( marker ) != wanted ) {
+			freshDir( home );
+			boxlangHome( ctx, home );
+			fileWrite( marker, wanted );
+		}
+		return home;
+	}
+
+	/**
+	 * Run a command, fail with its output when it exits with an error
+	 */
+	private string function runProcess( required array command ){
+		var pb = createObject( "java", "java.lang.ProcessBuilder" ).init( arguments.command );
+		pb.redirectErrorStream( true );
+		var process = pb.start();
+		var output  = createObject( "java", "java.lang.String" ).init( process.getInputStream().readAllBytes(), "UTF-8" );
+		if ( process.waitFor() != 0 ) {
+			throw( type = "Build.CommandFailed", message = "#arguments.command.toList( ' ' )# failed", detail = output );
+		}
+		return output;
+	}
+
+	/**
+	 * Extract a .zip, .tar.gz or .tgz archive into a directory
+	 */
+	private function extractArchive( required string archive, required string target ){
+		directoryCreate( arguments.target, true, true );
+		if ( arguments.archive.endsWith( ".zip" ) ) {
+			var zip = createObject( "java", "java.util.zip.ZipFile" ).init( arguments.archive );
+			try {
+				var entries = zip.entries();
+				while ( entries.hasMoreElements() ) {
+					var entry = entries.nextElement();
+					var path  = createObject( "java", "java.nio.file.Paths" ).get( arguments.target & "/" & entry.getName(), [] );
+					if ( entry.isDirectory() ) {
+						createObject( "java", "java.nio.file.Files" ).createDirectories( path, [] );
+					} else {
+						createObject( "java", "java.nio.file.Files" ).createDirectories( path.getParent(), [] );
+						createObject( "java", "java.nio.file.Files" ).copy( zip.getInputStream( entry ), path, [ createObject( "java", "java.nio.file.StandardCopyOption" ).REPLACE_EXISTING ] );
+					}
+				}
+			} finally {
+				zip.close();
+			}
+		} else {
+			runProcess( [ "tar", "-xzf", arguments.archive, "-C", arguments.target ] );
+		}
+	}
+
+	/**
+	 * Find the directory that holds bin/java (or bin/java.exe) in an unpacked JDK, up to four levels deep
+	 */
+	private string function javaHomeIn( required string dir, numeric depth = 0 ){
+		if ( fileExists( arguments.dir & "/bin/java" ) || fileExists( arguments.dir & "/bin/java.exe" ) ) {
+			return arguments.dir;
+		}
+		if ( arguments.depth < 4 ) {
+			for ( var child in directoryList( arguments.dir, false, "array" ) ) {
+				if ( directoryExists( child ) ) {
+					var found = javaHomeIn( child, arguments.depth + 1 );
+					if ( len( found ) ) {
+						return found;
+					}
+				}
+			}
+		}
+		if ( arguments.depth == 0 ) {
+			throw( type = "Build.NoJava", message = "No bin/java found in the JDK archive unpacked to #arguments.dir#" );
+		}
+		return "";
+	}
+
+	/**
+	 * rwxr-xr-x on a file. A no-op where the file system has no POSIX permissions.
+	 */
+	private function makeExecutable( required string file ){
+		try {
+			var perms = createObject( "java", "java.nio.file.attribute.PosixFilePermissions" ).fromString( "rwxr-xr-x" );
+			createObject( "java", "java.nio.file.Files" ).setPosixFilePermissions( createObject( "java", "java.nio.file.Paths" ).get( arguments.file, [] ), perms );
+		} catch ( any e ) {
+		}
+	}
+
+	/**
 	 * Create a BoxLang home with the packaged runtime configuration and the BoxLang modules installed
 	 */
 	private function boxlangHome( required struct ctx, required string home ){
@@ -255,7 +433,7 @@ class {
 	 */
 	private string function download( required string url, required string target, required string sha256 ){
 		if ( !fileExists( arguments.target ) ) {
-			var client  = createObject( "java", "java.net.http.HttpClient" ).newHttpClient();
+			var client  = createObject( "java", "java.net.http.HttpClient" ).newBuilder().followRedirects( createObject( "java", "java.net.http.HttpClient$Redirect" ).ALWAYS ).build();
 			var httpRequest = createObject( "java", "java.net.http.HttpRequest" ).newBuilder( createObject( "java", "java.net.URI" ).create( arguments.url ) ).build();
 			var path    = createObject( "java", "java.nio.file.Paths" ).get( arguments.target, [] );
 			var handler = createObject( "java", "java.net.http.HttpResponse$BodyHandlers" ).ofFile( path );
