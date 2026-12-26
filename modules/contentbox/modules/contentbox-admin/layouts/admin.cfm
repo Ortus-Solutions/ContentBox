@@ -316,29 +316,6 @@
 				<div class="sidebar-heading"><i class="fa fa-bullhorn"></i> Notifications</div>
 					<div class="sidebar-title">system</div>
 					<div class="list-contacts">
-						<cfif prc.oCurrentAuthor.hasPermission( "SYSTEM_TAB" ) AND prc.installerCheck>
-							<div class="list-item">
-								<div class="list-item-image">
-									<i class="fa fa-warning img-circle"></i>
-								</div>
-								<div class="list-item-content">
-									<h4>
-										Installer Module
-										<span class="actions dropdown pull-right">
-											<button class="fa fa-cog dropdown-toggle" data-toggle="dropdown"></button>
-											<ul class="dropdown-menu dropdown-menu-right" role="menu">
-												<li role="presentation">
-													<a role="menuitem" href="javascript:void(0);" tabindex="-1" onclick="deleteInstaller()">
-														<i class="fa fa-trash"></i> Delete Installer
-													</a>
-												</li>
-											</ul>
-										</span>
-									</h4>
-									<p>The installer module still exists! Please delete it from your server as leaving it online is a security risk.</p>
-								</div>
-							</div>
-						</cfif>
 					</div>
 				</div>
 			</div>

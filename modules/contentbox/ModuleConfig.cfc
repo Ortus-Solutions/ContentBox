@@ -137,11 +137,51 @@ component {
 	}
 
 	/**
+	 * Runs the ContentBox database migrations when the CONTENTBOX_AUTO_MIGRATE setting is true.
+	 * It is off by default, so nothing changes for existing installs unless you opt in.
+	 * It runs before ContentBox reads its settings, so it can build the schema of an empty database
+	 * on first start (Docker, Express, WAR) with no CLI involved.
+	 *
+	 * Settings (environment variable or Java system property):
+	 * - CONTENTBOX_AUTO_MIGRATE : true to run the migrations on startup, default false
+	 * - DB_GRAMMAR              : The qb grammar, default AutoDiscover@qb. PostgreSQL needs a lowercase grammar
+	 * - DB_SCHEMA               : Optional database schema
+	 */
+	private function autoMigrate(){
+		if ( !isBoolean( getSystemSetting( "CONTENTBOX_AUTO_MIGRATE", false ) ) || !getSystemSetting( "CONTENTBOX_AUTO_MIGRATE", false ) ) {
+			return;
+		}
+
+		var migrationService = wirebox.getInstance(
+			name          = "MigrationService@cfmigrations",
+			initArguments = {
+				manager             : "cfmigrations.models.QBMigrationManager",
+				migrationsDirectory : "/contentbox/migrations",
+				seedsDirectory      : "/contentbox/migrations/seeds",
+				properties          : {
+					defaultGrammar  : getSystemSetting( "DB_GRAMMAR", "AutoDiscover@qb" ),
+					datasource      : "contentbox",
+					schema          : getSystemSetting( "DB_SCHEMA", "" ),
+					migrationsTable : "cfmigrations"
+				}
+			}
+		);
+
+		migrationService.install();
+		if ( migrationService.hasMigrationsToRun( "up" ) ) {
+			log.info( "CONTENTBOX_AUTO_MIGRATE is on, running the ContentBox migrations" );
+			migrationService.runAllMigrations( "up" );
+		}
+	}
+
+	/**
 	 * Fired when the module is registered and activated.
 	 */
 	function onLoad() {
 		// Create `cb` alias : REMOVE BY CONTENTBOX NEXT MAJOR VERSION
 		binder.mapDirectory( packagePath = "contentbox.models", namespace = "@cb" );
+		// Optional: bring the database schema up to date BEFORE we read any settings
+		autoMigrate();
 		var settingService = wirebox.getInstance( "settingService@contentbox" );
 		// Pre-flight check settings
 		settingService.preFlightCheck();
@@ -189,9 +229,26 @@ component {
 	function afterConfigurationLoad( event, data, rc, prc ) {
 		// Discover all widgets
 		wirebox.getInstance( "widgetservice@contentbox" ).getWidgets();
+		// Set ContentBox up from the CONTENTBOX_ADMIN_* environment variables, if they are present
+		autoSetup();
 	}
 
 	/************************************** PRIVATE *********************************************/
+
+	/**
+	 * Sets up ContentBox (admin, default site, settings, security rules) from the CONTENTBOX_ADMIN_*
+	 * environment variables when ContentBox is not set up yet. Does nothing when it is already set up
+	 * or when the required variables are missing. Used by Docker, Express and WAR installs.
+	 * The database must have its schema already, see CONTENTBOX_AUTO_MIGRATE.
+	 */
+	private function autoSetup(){
+		var setupService = wirebox.getInstance( "SetupService@contentbox" );
+		if ( setupService.isSetup() || !setupService.hasEnvironmentOptions() ) {
+			return;
+		}
+		log.info( "ContentBox is not set up and the CONTENTBOX_ADMIN_* variables are present, running setup" );
+		setupService.setup( setupService.getOptionsFromEnvironment() );
+	}
 
 	/**
 	 * Verify the custom module exists. If not, we will auto-generate one to avoid conflicts

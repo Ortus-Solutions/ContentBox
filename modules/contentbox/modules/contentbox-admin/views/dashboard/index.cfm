@@ -18,28 +18,6 @@
 		<!--- Event --->
 		#announce( "cbadmin_preDashboardContent" )#
 
-		<!--- Installer Checks --->
-		<cfif prc.oCurrentAuthor.hasPermission( "SYSTEM_TAB" ) and prc.installerCheck>
-			<div class="alert alert-danger" id="installerCheck">
-				<button
-					type="button"
-					class="close"
-					data-dismiss="alert"
-					aria-hidden="true"
-					>
-					&times;
-				</button>
-				<i class="fa fa-exclamation-triangle fa-2x"></i>
-				#$r( "dashboard.index.installer.notice@admin" )#
-				<button
-					class="btn btn-danger btn-sm"
-					onclick="deleteInstaller()"
-				>
-					#$r( "dashboard.index.installer.delete@admin" )#
-				</button>
-			</div>
-		</cfif>
-
 		<div class="panel">
 			<div class="panel-body">
 				<div class="tabs">

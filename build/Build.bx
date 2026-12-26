@@ -1,0 +1,562 @@
+/**
+ * ContentBox build. Replaces the old Ant build.xml.
+ *
+ * Run it from the root of the repository with the bx-cli task runner. The inputs are environment variables,
+ * because the task runner cannot mix a positional task file with named arguments:
+ *
+ *   CONTENTBOX_BUILD_VERSION=7.0.0 CONTENTBOX_BUILD_NUMBER=12 CONTENTBOX_BUILD_BRANCH=master box task run build/Build.bx module
+ *
+ * Targets: module, site, war, express, checksums, all. Every target also accepts `version`, `buildNumber` and `branch` arguments
+ * when it is called from another BoxLang class. CONTENTBOX_BUILD_VERSION is required, the build number defaults to 0
+ * and the branch to development.
+ * On the `development` branch the artifacts are named as a snapshot, on any other branch they carry the build number.
+ *
+ * Artifacts are written to artifacts/contentbox/{version}/
+ */
+class {
+
+	// Files that are rewritten with the version and build number
+	variables.TEXT_EXTENSIONS = [
+		"cfc", "cfm", "cfml", "bx", "bxm", "bxs", "json", "md", "xml", "properties", "txt", "html", "yml", "yaml"
+	];
+
+	// The BoxLang servlet runtime and the rewrite filter packaged in the WAR. Both downloads are verified by SHA-256.
+	variables.SERVLET_VERSION = "1.20.1";
+	variables.SERVLET_SHA256  = "ad065f09fb7731de335a129f3fd4d462ff8a23947c3a510c11480168a2fbe9cf";
+	variables.SERVLET_URL     = "https://downloads.ortussolutions.com/ortussolutions/boxlang-runtimes/boxlang-servlet/{version}/boxlang-servlet-{version}.war";
+	variables.TUCKEY_VERSION  = "5.1.3";
+	variables.TUCKEY_SHA256   = "9bfe1cd61c06c18fb0aba1175347bb4a23f2c34af56f8eb01a5d7753a1f2dd5c";
+	variables.TUCKEY_URL      = "https://repo1.maven.org/maven2/org/tuckey/urlrewritefilter/{version}/urlrewritefilter-{version}.jar";
+	// Express: BoxLang MiniServer and the Liberica JDK Lite runtime for each platform. Downloads are verified by SHA-256.
+	variables.MINISERVER_VERSION = "1.20.1";
+	variables.MINISERVER_SHA256  = "f45738d91a5658b5d41509b461863c7b66ddadd539979b60cecc57c7fa8bfb6e";
+	variables.MINISERVER_URL     = "https://downloads.ortussolutions.com/ortussolutions/boxlang-runtimes/boxlang-miniserver/{version}/boxlang-miniserver-{version}.zip";
+	variables.JDK_VERSION        = "21.0.13+11";
+	variables.JDK_URL            = "https://github.com/bell-sw/Liberica/releases/download/{version}/bellsoft-jdk{version}-{platform}-lite.{ext}";
+	variables.EXPRESS_PLATFORMS  = {
+		"linux-amd64"   : { ext : "tar.gz", sha256 : "512beb9df5cc119147774c3ebb456606d70e8169babc785e08d4562502718a1e" },
+		"linux-aarch64" : { ext : "tar.gz", sha256 : "bd319112ac365aa9d76f69261474f2de064dcd58a96fec217d9d0d60aceef164" },
+		"macos-amd64"   : { ext : "tar.gz", sha256 : "c63fea0dc3be46b4934d6f81a56d166048706f131ee8147f58ad74b0469bbac2" },
+		"macos-aarch64" : { ext : "tar.gz", sha256 : "ca6ba01f082cf0a1b4e3acdfdbce37bc0d8ee8ff828e07fd6f9be953955d07d7" },
+		"windows-amd64" : { ext : "zip", sha256 : "72deb69574126a2dd13e684644f0b545607796c8783ce02818eb8bb66af05778" }
+	};
+	// The BoxLang modules installed in the home of the packaged runtimes
+	variables.BX_MODULES = [
+		"bx-orm@2.1.1", "bx-compat-cfml@1.40.0", "bx-esapi@1.12.0", "bx-mail@1.4.16", "bx-pdf@1.6.10",
+		"bx-password-encrypt@1.0.2", "bx-sqlite@1.3.0", "bx-mysql@1.2.0", "bx-postgresql@1.2.0",
+		"bx-mssql@1.6.0", "bx-oracle@1.10.0"
+	];
+
+	/**
+	 * Default target: build everything that does not need a downloaded runtime
+	 */
+	function run( string target = "all" ){
+		return this[ arguments.target ]( argumentCollection = arguments.keyExists( "args" ) ? arguments.args : {} );
+	}
+
+	/**
+	 * Build every variant and the checksums
+	 */
+	function all( string version = "", string buildNumber = "", string branch = "" ){
+		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
+		// The WAR build also builds the module and the site
+		war( ctx.version, ctx.buildNumber, ctx.branch );
+		checksums( ctx.version );
+	}
+
+	/**
+	 * Build the ContentBox module (no dependencies): artifacts/contentbox/{version}/contentbox-{version}.zip
+	 */
+	function module( string version = "", string buildNumber = "", string branch = "" ){
+		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
+		var dir = ctx.buildDir & "/module";
+		freshDir( dir );
+
+		fileWrite( dir & "/" & ctx.label, "Build Number: #ctx.buildNumber#, Built on #dateTimeFormat( now(), 'yyyy-MM-dd HH:mm:ss' )#" );
+		copyTree(
+			ctx.root & "/modules/contentbox",
+			dir,
+			[ "modules/contentbox-deps/modules", "node_modules", "elixir-module.js" ]
+		);
+		fileCopy( ctx.root & "/readme.md", dir & "/readme.md" );
+		stamp( dir, ctx );
+
+		var zip = ctx.exports & "/contentbox-#ctx.version#.zip";
+		zipDirectory( dir, zip );
+		fileCopy( dir & "/box.json", ctx.exports & "/box.json" );
+		print.line( "Built " & zip ).toConsole();
+		return zip;
+	}
+
+	/**
+	 * Build the ContentBox site: a ColdBox application with the ContentBox module as a dependency.
+	 * artifacts/contentbox/{version}/contentbox-site-{version}.zip
+	 */
+	function site( string version = "", string buildNumber = "", string branch = "" ){
+		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
+		var dir = ctx.buildDir & "/site";
+		freshDir( dir );
+
+		fileWrite( dir & "/" & ctx.label, "Build Number: #ctx.buildNumber#, Built on #dateTimeFormat( now(), 'yyyy-MM-dd HH:mm:ss' )#" );
+		copyTree(
+			ctx.root,
+			dir,
+			[
+				"Icon*",
+				".*",
+				"artifacts",
+				"build",
+				"box*.json",
+				"coldbox",
+				"config/logs",
+				"server.json",
+				"server-*.json",
+				"tests",
+				"testbox",
+				"workbench",
+				"bower_components",
+				"app_modules",
+				"node_modules",
+				"package.json",
+				"package-*.json",
+				"webpack.config.js",
+				"modules",
+				"AGENTS.md",
+				"CLAUDE.md"
+			]
+		);
+		fileCopy( ctx.root & "/.cfmigrations.json", dir & "/.cfmigrations.json" );
+		fileCopy( ctx.root & "/box-site.json", dir & "/box.json" );
+		fileCopy( ctx.root & "/.env.template", dir & "/.env" );
+		fileCopy( ctx.root & "/.cfconfig.json", dir & "/.cfconfig.json" );
+		fileCopy( ctx.root & "/build/resources/gitignore", dir & "/.gitignore" );
+		fileCopy( ctx.root & "/build/resources/server.json", dir & "/server.json" );
+		// A site is not a dependency of itself, so it never carries the build number in its own box.json
+		if ( ctx.branch != "development" ) {
+			var boxJson = fileRead( dir & "/box.json" ).replace( "+@build.number@", "", "all" );
+			fileWrite( dir & "/box.json", boxJson );
+		}
+		stamp( dir, ctx );
+
+		var zip = ctx.exports & "/contentbox-site-#ctx.version#.zip";
+		zipDirectory( dir, zip );
+		fileCopy( dir & "/box.json", ctx.exports & "/box-site.json" );
+		print.line( "Built " & zip ).toConsole();
+		return zip;
+	}
+
+	/**
+	 * Build the WAR: the BoxLang servlet on any Jakarta EE servlet container, tested on Tomcat 10.1.
+	 * artifacts/contentbox/{version}/contentbox-{version}.war
+	 *
+	 * Needs the dependencies installed in the working copy (`box install --production` at the root and in
+	 * modules/contentbox), the built front-end assets, and `bx-module` on the PATH.
+	 * The WAR reads its datasource from DB_DRIVER and DB_CONNECTIONSTRING, see build/resources/boxlang.json.
+	 */
+	function war( string version = "", string buildNumber = "", string branch = "" ){
+		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
+		var dir = ctx.buildDir & "/war";
+		ensureBase( ctx );
+		freshDir( dir );
+
+		assembleApp( ctx, dir );
+
+		// WEB-INF: descriptor, rewrite rules and the two runtime jars
+		directoryCreate( dir & "/WEB-INF/lib", true, true );
+		fileCopy( ctx.root & "/build/resources/web.xml", dir & "/WEB-INF/web.xml" );
+		fileCopy( ctx.root & "/build/resources/urlrewrite.xml", dir & "/WEB-INF/urlrewrite.xml" );
+		var downloads = ctx.buildDir & "/downloads";
+		directoryCreate( downloads, true, true );
+		var servletWar = download( variables.SERVLET_URL.replace( "{version}", variables.SERVLET_VERSION, "all" ), downloads & "/boxlang-servlet-#variables.SERVLET_VERSION#.war", variables.SERVLET_SHA256 );
+		extractFile( servletWar, "WEB-INF/lib/boxlang-servlet-#variables.SERVLET_VERSION#.jar", dir & "/WEB-INF/lib" );
+		download( variables.TUCKEY_URL.replace( "{version}", variables.TUCKEY_VERSION, "all" ), dir & "/WEB-INF/lib/urlrewritefilter-#variables.TUCKEY_VERSION#.jar", variables.TUCKEY_SHA256 );
+
+		// The servlet uses WEB-INF/boxlang as its BoxLang home
+		copyTree( homeDir( ctx ), dir & "/WEB-INF/boxlang", [] );
+
+		var war = ctx.exports & "/contentbox-#ctx.version#.war";
+		zipDirectory( dir, war );
+		print.line( "Built " & war ).toConsole();
+		return war;
+	}
+
+	/**
+	 * Build Express: a self contained ContentBox with a BoxLang MiniServer and a Liberica JDK Lite runtime.
+	 * artifacts/contentbox/{version}/contentbox-express-{version}-{platform}.tar.gz (.zip on Windows)
+	 *
+	 * @platform linux-amd64 (default), linux-aarch64, macos-amd64, macos-aarch64, windows-amd64 or all. From the task runner set CONTENTBOX_BUILD_PLATFORM.
+	 */
+	function express( string version = "", string buildNumber = "", string branch = "", string platform = "" ){
+		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
+		if ( !len( arguments.platform ) ) {
+			var envPlatform = createObject( "java", "java.lang.System" ).getenv( "CONTENTBOX_BUILD_PLATFORM" );
+			arguments.platform = isNull( envPlatform ) ? "linux-amd64" : envPlatform;
+		}
+		if ( arguments.platform == "all" ) {
+			return variables.EXPRESS_PLATFORMS.keyArray().map( ( p ) => express( ctx.version, ctx.buildNumber, ctx.branch, p ) );
+		}
+		if ( !variables.EXPRESS_PLATFORMS.keyExists( arguments.platform ) ) {
+			throw( type = "Build.UnknownPlatform", message = "Unknown platform [#arguments.platform#], use one of #variables.EXPRESS_PLATFORMS.keyList()# or all" );
+		}
+		var jdk       = variables.EXPRESS_PLATFORMS[ arguments.platform ];
+		var isWindows = arguments.platform.startsWith( "windows" );
+		var work      = ctx.buildDir & "/express/" & arguments.platform;
+		var dir       = work & "/contentbox-express";
+		ensureBase( ctx );
+		freshDir( work );
+		directoryCreate( dir, true, true );
+
+		assembleApp( ctx, dir & "/app" );
+		copyTree( homeDir( ctx ), dir & "/boxlang", [] );
+
+		// MiniServer
+		var downloads = ctx.buildDir & "/downloads";
+		directoryCreate( downloads, true, true );
+		var msZip = download( variables.MINISERVER_URL.replace( "{version}", variables.MINISERVER_VERSION, "all" ), downloads & "/boxlang-miniserver-#variables.MINISERVER_VERSION#.zip", variables.MINISERVER_SHA256 );
+		extractArchive( msZip, dir & "/miniserver" );
+		makeExecutable( dir & "/miniserver/bin/boxlang-miniserver" );
+
+		// Java runtime: unpack, find the folder that holds bin/java and move it to jre
+		var jdkUrl     = variables.JDK_URL.replace( "{version}", variables.JDK_VERSION, "all" ).replace( "{platform}", arguments.platform ).replace( "{ext}", jdk.ext );
+		var jdkArchive = download( jdkUrl, downloads & "/jdk-#variables.JDK_VERSION#-#arguments.platform#.#jdk.ext#", jdk.sha256 );
+		var jdkTemp    = work & "/jdk-unpack";
+		extractArchive( jdkArchive, jdkTemp );
+		directoryMove( javaHomeIn( jdkTemp ), dir & "/jre" );
+
+		// Launchers
+		var resources = ctx.root & "/build/resources/express";
+		fileCopy( resources & "/README.txt", dir & "/README.txt" );
+		fileCopy( resources & ( isWindows ? "/start.bat" : "/start.sh" ), dir & ( isWindows ? "/start.bat" : "/start.sh" ) );
+		if ( !isWindows ) {
+			makeExecutable( dir & "/start.sh" );
+		}
+
+		var artifact = ctx.exports & "/contentbox-express-#ctx.version#-#arguments.platform#.#jdk.ext#";
+		if ( fileExists( artifact ) ) {
+			fileDelete( artifact );
+		}
+		if ( isWindows ) {
+			compress( format = "zip", source = dir, destination = artifact, includeBaseFolder = true );
+		} else {
+			runProcess( [ "tar", "-czf", artifact, "-C", work, "contentbox-express" ] );
+		}
+		directoryDelete( jdkTemp, true );
+		print.line( "Built " & artifact ).toConsole();
+		return artifact;
+	}
+
+	/**
+	 * Write an .md5 and a .sha512 file next to every zip, war and bundle in the exports folder
+	 */
+	function checksums( string version = "" ){
+		var ctx = context( arguments.version, "", "" );
+		directoryList( ctx.exports, false, "path" )
+			.filter( ( f ) => reFindNoCase( "\.(zip|war|tar\.gz)$", f ) )
+			.each( ( f ) => {
+				fileWrite( f & ".md5", digest( f, "MD5" ) );
+				fileWrite( f & ".sha512", digest( f, "SHA-512" ) );
+				print.line( "Checksums for " & getFileFromPath( f ) ).toConsole();
+			} );
+	}
+
+	/************************************** PRIVATE *********************************************/
+
+	/**
+	 * Resolve version, build number, branch and directories
+	 */
+	private struct function context( string version, string buildNumber, string branch ){
+		var env = ( name, def ) => {
+			var v = createObject( "java", "java.lang.System" ).getenv( name );
+			return isNull( v ) ? def : v;
+		};
+		var ctx = {
+			"root"        : getCWD().reReplace( "[/\\]+$", "" ),
+			"version"     : len( version ) ? version : env( "CONTENTBOX_BUILD_VERSION", "" ),
+			"buildNumber" : len( buildNumber ) ? buildNumber : env( "CONTENTBOX_BUILD_NUMBER", "0" ),
+			"branch"      : len( branch ) ? branch : env( "CONTENTBOX_BUILD_BRANCH", "development" )
+		};
+		if ( !len( ctx.version ) ) {
+			throw( type = "Build.MissingVersion", message = "Pass version=x.y.z or set CONTENTBOX_BUILD_VERSION" );
+		}
+		ctx[ "buildDir" ] = ctx.root & "/build/build-contentbox";
+		ctx[ "exports" ]  = ctx.root & "/artifacts/contentbox/" & ctx.version;
+		ctx[ "label" ]    = "contentbox-#ctx.version#+#ctx.buildNumber#-#dateTimeFormat( now(), 'yyyyMMdd' )##dateTimeFormat( now(), 'HHmmss' )#";
+		if ( !directoryExists( ctx.exports ) ) {
+			directoryCreate( ctx.exports, true );
+		}
+		return ctx;
+	}
+
+	/**
+	 * Assemble the application for the packaged runtimes (WAR and Express): the site, the ContentBox module with its
+	 * installed dependencies, and ColdBox. The files that only apply to a CommandBox server are left out.
+	 */
+	private function assembleApp( required struct ctx, required string dir ){
+		copyTree( ctx.buildDir & "/site", arguments.dir, [ ".env", ".cfconfig.json", "server.json" ] );
+		copyTree( ctx.buildDir & "/module", arguments.dir & "/modules/contentbox", [] );
+
+		var deps = ctx.root & "/modules/contentbox/modules/contentbox-deps/modules";
+		if ( !directoryExists( deps ) || !directoryList( deps, false, "name" ).len() ) {
+			throw( type = "Build.MissingDependencies", message = "No dependencies found in #deps#. Run `box install --production` in modules/contentbox first." );
+		}
+		copyTree( deps, arguments.dir & "/modules/contentbox/modules/contentbox-deps/modules", [ "node_modules" ] );
+
+		var coldbox = ctx.root & "/lib/coldbox";
+		if ( !directoryExists( coldbox ) ) {
+			throw( type = "Build.MissingDependencies", message = "ColdBox is not installed in #coldbox#. Run `box install --production` first." );
+		}
+		copyTree( coldbox, arguments.dir & "/lib/coldbox", [ "node_modules", "tests", "apidocs" ] );
+	}
+
+	/**
+	 * Build the module and the site once per run, the WAR and Express are assembled from them
+	 */
+	private function ensureBase( required struct ctx ){
+		if ( !variables.keyExists( "baseBuilt" ) ) {
+			module( ctx.version, ctx.buildNumber, ctx.branch );
+			site( ctx.version, ctx.buildNumber, ctx.branch );
+			variables.baseBuilt = true;
+		}
+	}
+
+	/**
+	 * The BoxLang home shared by the WAR and Express, built once per run and rebuilt when the module list changes
+	 */
+	private string function homeDir( required struct ctx ){
+		var home   = ctx.buildDir & "/boxlang-home";
+		var marker = home & "/installed-modules.txt";
+		var wanted = variables.BX_MODULES.toList( "," );
+		if ( !fileExists( marker ) || fileRead( marker ) != wanted ) {
+			freshDir( home );
+			boxlangHome( ctx, home );
+			fileWrite( marker, wanted );
+		}
+		return home;
+	}
+
+	/**
+	 * Run a command, fail with its output when it exits with an error
+	 */
+	private string function runProcess( required array command ){
+		var pb = createObject( "java", "java.lang.ProcessBuilder" ).init( arguments.command );
+		pb.redirectErrorStream( true );
+		var process = pb.start();
+		var output  = createObject( "java", "java.lang.String" ).init( process.getInputStream().readAllBytes(), "UTF-8" );
+		if ( process.waitFor() != 0 ) {
+			throw( type = "Build.CommandFailed", message = "#arguments.command.toList( ' ' )# failed", detail = output );
+		}
+		return output;
+	}
+
+	/**
+	 * Extract a .zip, .tar.gz or .tgz archive into a directory
+	 */
+	private function extractArchive( required string archive, required string target ){
+		directoryCreate( arguments.target, true, true );
+		if ( arguments.archive.endsWith( ".zip" ) ) {
+			var zip = createObject( "java", "java.util.zip.ZipFile" ).init( arguments.archive );
+			try {
+				var entries = zip.entries();
+				while ( entries.hasMoreElements() ) {
+					var entry = entries.nextElement();
+					var path  = createObject( "java", "java.nio.file.Paths" ).get( arguments.target & "/" & entry.getName(), [] );
+					if ( entry.isDirectory() ) {
+						createObject( "java", "java.nio.file.Files" ).createDirectories( path, [] );
+					} else {
+						createObject( "java", "java.nio.file.Files" ).createDirectories( path.getParent(), [] );
+						createObject( "java", "java.nio.file.Files" ).copy( zip.getInputStream( entry ), path, [ createObject( "java", "java.nio.file.StandardCopyOption" ).REPLACE_EXISTING ] );
+					}
+				}
+			} finally {
+				zip.close();
+			}
+		} else {
+			runProcess( [ "tar", "-xzf", arguments.archive, "-C", arguments.target ] );
+		}
+	}
+
+	/**
+	 * Find the directory that holds bin/java (or bin/java.exe) in an unpacked JDK, up to four levels deep
+	 */
+	private string function javaHomeIn( required string dir, numeric depth = 0 ){
+		if ( fileExists( arguments.dir & "/bin/java" ) || fileExists( arguments.dir & "/bin/java.exe" ) ) {
+			return arguments.dir;
+		}
+		if ( arguments.depth < 4 ) {
+			for ( var child in directoryList( arguments.dir, false, "array" ) ) {
+				if ( directoryExists( child ) ) {
+					var found = javaHomeIn( child, arguments.depth + 1 );
+					if ( len( found ) ) {
+						return found;
+					}
+				}
+			}
+		}
+		if ( arguments.depth == 0 ) {
+			throw( type = "Build.NoJava", message = "No bin/java found in the JDK archive unpacked to #arguments.dir#" );
+		}
+		return "";
+	}
+
+	/**
+	 * rwxr-xr-x on a file. A no-op where the file system has no POSIX permissions.
+	 */
+	private function makeExecutable( required string file ){
+		try {
+			var perms = createObject( "java", "java.nio.file.attribute.PosixFilePermissions" ).fromString( "rwxr-xr-x" );
+			createObject( "java", "java.nio.file.Files" ).setPosixFilePermissions( createObject( "java", "java.nio.file.Paths" ).get( arguments.file, [] ), perms );
+		} catch ( any e ) {
+		}
+	}
+
+	/**
+	 * Create a BoxLang home with the packaged runtime configuration and the BoxLang modules installed
+	 */
+	private function boxlangHome( required struct ctx, required string home ){
+		directoryCreate( arguments.home & "/config", true, true );
+		fileCopy( ctx.root & "/build/resources/boxlang.json", arguments.home & "/config/boxlang.json" );
+		variables.BX_MODULES.each( ( moduleName ) => {
+			var pb = createObject( "java", "java.lang.ProcessBuilder" ).init( [ "bx-module", "install", moduleName ] );
+			pb.environment().put( "BOXLANG_HOME", home );
+			pb.redirectErrorStream( true );
+			var process = pb.start();
+			var output  = createObject( "java", "java.lang.String" ).init( process.getInputStream().readAllBytes(), "UTF-8" );
+			if ( process.waitFor() != 0 || output.contains( "ERROR" ) ) {
+				throw( type = "Build.ModuleInstall", message = "Could not install BoxLang module #moduleName#", detail = output );
+			}
+			print.line( "Installed " & moduleName ).toConsole();
+		} );
+	}
+
+	/**
+	 * Download a file, retrying when the server rate limits, and verify its SHA-256 checksum
+	 */
+	private string function download( required string url, required string target, required string sha256 ){
+		if ( !fileExists( arguments.target ) ) {
+			var client  = createObject( "java", "java.net.http.HttpClient" ).newBuilder().followRedirects( createObject( "java", "java.net.http.HttpClient$Redirect" ).ALWAYS ).build();
+			var httpRequest = createObject( "java", "java.net.http.HttpRequest" ).newBuilder( createObject( "java", "java.net.URI" ).create( arguments.url ) ).build();
+			var path    = createObject( "java", "java.nio.file.Paths" ).get( arguments.target, [] );
+			var handler = createObject( "java", "java.net.http.HttpResponse$BodyHandlers" ).ofFile( path );
+			for ( var attempt = 1; attempt <= 4; attempt++ ) {
+				var httpResponse = client.send( httpRequest, handler );
+				if ( httpResponse.statusCode() == 200 ) {
+					break;
+				}
+				if ( attempt == 4 ) {
+					throw( type = "Build.DownloadFailed", message = "Download of #arguments.url# failed with status #httpResponse.statusCode()#" );
+				}
+				sleep( 30000 * attempt );
+			}
+		}
+		var actual = digest( arguments.target, "SHA-256" );
+		if ( actual != arguments.sha256 ) {
+			fileDelete( arguments.target );
+			throw( type = "Build.ChecksumMismatch", message = "SHA-256 of #arguments.url# is #actual#, expected #arguments.sha256#" );
+		}
+		return arguments.target;
+	}
+
+	/**
+	 * Extract one file of a zip into a directory
+	 */
+	private function extractFile( required string zipFile, required string entry, required string targetDir ){
+		var zip = createObject( "java", "java.util.zip.ZipFile" ).init( arguments.zipFile );
+		try {
+			var found = zip.getEntry( arguments.entry );
+			if ( isNull( found ) ) {
+				throw( type = "Build.MissingEntry", message = "#arguments.entry# not found in #arguments.zipFile#" );
+			}
+			var target = createObject( "java", "java.nio.file.Paths" ).get( arguments.targetDir & "/" & getFileFromPath( arguments.entry ), [] );
+			createObject( "java", "java.nio.file.Files" ).copy( zip.getInputStream( found ), target, [ createObject( "java", "java.nio.file.StandardCopyOption" ).REPLACE_EXISTING ] );
+		} finally {
+			zip.close();
+		}
+	}
+
+	/**
+	 * Recreate an empty directory
+	 */
+	private function freshDir( required string dir ){
+		if ( directoryExists( arguments.dir ) ) {
+			directoryDelete( arguments.dir, true );
+		}
+		directoryCreate( arguments.dir, true );
+	}
+
+	/**
+	 * Does a relative path match one of the exclude patterns? A pattern with no slash matches a file or
+	 * directory name at any depth, a pattern with a slash matches from the root of the copy. `*` is a wildcard.
+	 */
+	private boolean function isExcluded( required string relPath, required array excludes ){
+		var name = getFileFromPath( arguments.relPath );
+		for ( var pattern in arguments.excludes ) {
+			var regex = "^" & pattern.reReplace( "([.\\+?\[\]^$(){}=!<>|:\-])", "\\\1", "all" ).replace( "*", "[^/]*", "all" ) & "$";
+			if ( reFind( regex, find( "/", pattern ) ? arguments.relPath : name ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Copy a directory tree, skipping excluded paths. Excluded directories are never walked.
+	 */
+	private function copyTree( required string source, required string target, required array excludes, string rel = "" ){
+		directoryList( arguments.source & ( len( arguments.rel ) ? "/" & arguments.rel : "" ), false, "array" ).each( ( entry ) => {
+			var name = getFileFromPath( entry );
+			var path = len( rel ) ? rel & "/" & name : name;
+			if ( isExcluded( path, excludes ) ) {
+				return;
+			}
+			if ( directoryExists( entry ) ) {
+				directoryCreate( target & "/" & path, true, true );
+				copyTree( source, target, excludes, path );
+			} else {
+				fileCopy( entry, target & "/" & path );
+			}
+		} );
+	}
+
+	/**
+	 * Replace the version tokens in every text file of a directory
+	 */
+	private function stamp( required string dir, required struct ctx ){
+		var isSnapshot = ctx.branch == "development";
+		directoryList( arguments.dir, true, "array" )
+			.filter( ( f ) => !directoryExists( f ) && variables.TEXT_EXTENSIONS.contains( lCase( listLast( f, "." ) ) ) )
+			.each( ( f ) => {
+				var content  = fileRead( f, "utf-8" );
+				var original = content;
+				content = content.replace( "@version.number@", ctx.version, "all" );
+				content = isSnapshot ? content.replace( "+@build.number@", "-snapshot", "all" ) : content.replace( "@build.number@", ctx.buildNumber, "all" );
+				if ( content != original ) {
+					fileWrite( f, content, "utf-8" );
+				}
+			} );
+	}
+
+	/**
+	 * Zip the contents of a directory, with no base folder
+	 */
+	private function zipDirectory( required string dir, required string zipFile ){
+		// compress() always ends the file name in .zip, so a .war is built as a .zip and renamed
+		var tempZip = arguments.zipFile.reReplace( "\.zip$", "" ) & ".zip";
+		if ( fileExists( arguments.zipFile ) ) {
+			fileDelete( arguments.zipFile );
+		}
+		compress( format = "zip", source = arguments.dir, destination = tempZip, includeBaseFolder = false );
+		if ( tempZip != arguments.zipFile ) {
+			fileMove( tempZip, arguments.zipFile );
+		}
+	}
+
+	/**
+	 * Hex digest of a file with a java MessageDigest
+	 */
+	private string function digest( required string file, required string algorithm ){
+		var md = createObject( "java", "java.security.MessageDigest" ).getInstance( arguments.algorithm );
+		var bytes = md.digest( createObject( "java", "java.nio.file.Files" ).readAllBytes( createObject( "java", "java.nio.file.Paths" ).get( arguments.file, [] ) ) );
+		return lCase( createObject( "java", "java.util.HexFormat" ).of().formatHex( bytes ) );
+	}
+
+}
