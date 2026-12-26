@@ -1,0 +1,244 @@
+/**
+ * ContentBox build. Replaces the old Ant build.xml.
+ *
+ * Run it from the root of the repository with the bx-cli task runner. The inputs are environment variables,
+ * because the task runner cannot mix a positional task file with named arguments:
+ *
+ *   CONTENTBOX_BUILD_VERSION=7.0.0 CONTENTBOX_BUILD_NUMBER=12 CONTENTBOX_BUILD_BRANCH=master box task run build/Build.bx module
+ *
+ * Targets: module, site, checksums, all. Every target also accepts `version`, `buildNumber` and `branch` arguments
+ * when it is called from another BoxLang class. CONTENTBOX_BUILD_VERSION is required, the build number defaults to 0
+ * and the branch to development.
+ * On the `development` branch the artifacts are named as a snapshot, on any other branch they carry the build number.
+ *
+ * Artifacts are written to artifacts/contentbox/{version}/
+ */
+class {
+
+	// Files that are rewritten with the version and build number
+	variables.TEXT_EXTENSIONS = [
+		"cfc", "cfm", "cfml", "bx", "bxm", "bxs", "json", "md", "xml", "properties", "txt", "html", "yml", "yaml"
+	];
+
+	/**
+	 * Default target: build everything that does not need a downloaded runtime
+	 */
+	function run( string target = "all" ){
+		return this[ arguments.target ]( argumentCollection = arguments.keyExists( "args" ) ? arguments.args : {} );
+	}
+
+	/**
+	 * Build every variant
+	 */
+	function all( string version = "", string buildNumber = "", string branch = "" ){
+		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
+		module( ctx.version, ctx.buildNumber, ctx.branch );
+		site( ctx.version, ctx.buildNumber, ctx.branch );
+		checksums( ctx.version );
+	}
+
+	/**
+	 * Build the ContentBox module (no dependencies): artifacts/contentbox/{version}/contentbox-{version}.zip
+	 */
+	function module( string version = "", string buildNumber = "", string branch = "" ){
+		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
+		var dir = ctx.buildDir & "/module";
+		freshDir( dir );
+
+		fileWrite( dir & "/" & ctx.label, "Build Number: #ctx.buildNumber#, Built on #dateTimeFormat( now(), 'yyyy-MM-dd HH:mm:ss' )#" );
+		copyTree(
+			ctx.root & "/modules/contentbox",
+			dir,
+			[ "modules/contentbox-deps/modules", "node_modules", "elixir-module.js" ]
+		);
+		fileCopy( ctx.root & "/readme.md", dir & "/readme.md" );
+		stamp( dir, ctx );
+
+		var zip = ctx.exports & "/contentbox-#ctx.version#.zip";
+		zipDirectory( dir, zip );
+		fileCopy( dir & "/box.json", ctx.exports & "/box.json" );
+		print.line( "Built " & zip ).toConsole();
+		return zip;
+	}
+
+	/**
+	 * Build the ContentBox site: a ColdBox application with the ContentBox module as a dependency.
+	 * artifacts/contentbox/{version}/contentbox-site-{version}.zip
+	 */
+	function site( string version = "", string buildNumber = "", string branch = "" ){
+		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
+		var dir = ctx.buildDir & "/site";
+		freshDir( dir );
+
+		fileWrite( dir & "/" & ctx.label, "Build Number: #ctx.buildNumber#, Built on #dateTimeFormat( now(), 'yyyy-MM-dd HH:mm:ss' )#" );
+		copyTree(
+			ctx.root,
+			dir,
+			[
+				"Icon*",
+				".*",
+				"artifacts",
+				"build",
+				"box*.json",
+				"coldbox",
+				"config/logs",
+				"server.json",
+				"server-*.json",
+				"tests",
+				"testbox",
+				"workbench",
+				"bower_components",
+				"app_modules",
+				"node_modules",
+				"package.json",
+				"package-*.json",
+				"webpack.config.js",
+				"modules",
+				"AGENTS.md",
+				"CLAUDE.md"
+			]
+		);
+		fileCopy( ctx.root & "/.cfmigrations.json", dir & "/.cfmigrations.json" );
+		fileCopy( ctx.root & "/box-site.json", dir & "/box.json" );
+		fileCopy( ctx.root & "/.env.template", dir & "/.env" );
+		fileCopy( ctx.root & "/.cfconfig.json", dir & "/.cfconfig.json" );
+		fileCopy( ctx.root & "/build/resources/gitignore", dir & "/.gitignore" );
+		fileCopy( ctx.root & "/build/resources/server.json", dir & "/server.json" );
+		// A site is not a dependency of itself, so it never carries the build number in its own box.json
+		if ( ctx.branch != "development" ) {
+			var boxJson = fileRead( dir & "/box.json" ).replace( "+@build.number@", "", "all" );
+			fileWrite( dir & "/box.json", boxJson );
+		}
+		stamp( dir, ctx );
+
+		var zip = ctx.exports & "/contentbox-site-#ctx.version#.zip";
+		zipDirectory( dir, zip );
+		fileCopy( dir & "/box.json", ctx.exports & "/box-site.json" );
+		print.line( "Built " & zip ).toConsole();
+		return zip;
+	}
+
+	/**
+	 * Write an .md5 and a .sha512 file next to every zip, war and bundle in the exports folder
+	 */
+	function checksums( string version = "" ){
+		var ctx = context( arguments.version, "", "" );
+		directoryList( ctx.exports, false, "path" )
+			.filter( ( f ) => reFindNoCase( "\.(zip|war|tar\.gz)$", f ) )
+			.each( ( f ) => {
+				fileWrite( f & ".md5", digest( f, "MD5" ) );
+				fileWrite( f & ".sha512", digest( f, "SHA-512" ) );
+				print.line( "Checksums for " & getFileFromPath( f ) ).toConsole();
+			} );
+	}
+
+	/************************************** PRIVATE *********************************************/
+
+	/**
+	 * Resolve version, build number, branch and directories
+	 */
+	private struct function context( string version, string buildNumber, string branch ){
+		var env = ( name, def ) => {
+			var v = createObject( "java", "java.lang.System" ).getenv( name );
+			return isNull( v ) ? def : v;
+		};
+		var ctx = {
+			"root"        : getCWD().reReplace( "[/\\]+$", "" ),
+			"version"     : len( version ) ? version : env( "CONTENTBOX_BUILD_VERSION", "" ),
+			"buildNumber" : len( buildNumber ) ? buildNumber : env( "CONTENTBOX_BUILD_NUMBER", "0" ),
+			"branch"      : len( branch ) ? branch : env( "CONTENTBOX_BUILD_BRANCH", "development" )
+		};
+		if ( !len( ctx.version ) ) {
+			throw( type = "Build.MissingVersion", message = "Pass version=x.y.z or set CONTENTBOX_BUILD_VERSION" );
+		}
+		ctx[ "buildDir" ] = ctx.root & "/build/build-contentbox";
+		ctx[ "exports" ]  = ctx.root & "/artifacts/contentbox/" & ctx.version;
+		ctx[ "label" ]    = "contentbox-#ctx.version#+#ctx.buildNumber#-#dateTimeFormat( now(), 'yyyyMMdd' )##dateTimeFormat( now(), 'HHmmss' )#";
+		if ( !directoryExists( ctx.exports ) ) {
+			directoryCreate( ctx.exports, true );
+		}
+		return ctx;
+	}
+
+	/**
+	 * Recreate an empty directory
+	 */
+	private function freshDir( required string dir ){
+		if ( directoryExists( arguments.dir ) ) {
+			directoryDelete( arguments.dir, true );
+		}
+		directoryCreate( arguments.dir, true );
+	}
+
+	/**
+	 * Does a relative path match one of the exclude patterns? A pattern with no slash matches a file or
+	 * directory name at any depth, a pattern with a slash matches from the root of the copy. `*` is a wildcard.
+	 */
+	private boolean function isExcluded( required string relPath, required array excludes ){
+		var name = getFileFromPath( arguments.relPath );
+		for ( var pattern in arguments.excludes ) {
+			var regex = "^" & pattern.reReplace( "([.\\+?\[\]^$(){}=!<>|:\-])", "\\\1", "all" ).replace( "*", "[^/]*", "all" ) & "$";
+			if ( reFind( regex, find( "/", pattern ) ? arguments.relPath : name ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Copy a directory tree, skipping excluded paths. Excluded directories are never walked.
+	 */
+	private function copyTree( required string source, required string target, required array excludes, string rel = "" ){
+		directoryList( arguments.source & ( len( arguments.rel ) ? "/" & arguments.rel : "" ), false, "array" ).each( ( entry ) => {
+			var name = getFileFromPath( entry );
+			var path = len( rel ) ? rel & "/" & name : name;
+			if ( isExcluded( path, excludes ) ) {
+				return;
+			}
+			if ( directoryExists( entry ) ) {
+				directoryCreate( target & "/" & path, true, true );
+				copyTree( source, target, excludes, path );
+			} else {
+				fileCopy( entry, target & "/" & path );
+			}
+		} );
+	}
+
+	/**
+	 * Replace the version tokens in every text file of a directory
+	 */
+	private function stamp( required string dir, required struct ctx ){
+		var isSnapshot = ctx.branch == "development";
+		directoryList( arguments.dir, true, "array" )
+			.filter( ( f ) => !directoryExists( f ) && variables.TEXT_EXTENSIONS.contains( lCase( listLast( f, "." ) ) ) )
+			.each( ( f ) => {
+				var content  = fileRead( f, "utf-8" );
+				var original = content;
+				content = content.replace( "@version.number@", ctx.version, "all" );
+				content = isSnapshot ? content.replace( "+@build.number@", "-snapshot", "all" ) : content.replace( "@build.number@", ctx.buildNumber, "all" );
+				if ( content != original ) {
+					fileWrite( f, content, "utf-8" );
+				}
+			} );
+	}
+
+	/**
+	 * Zip the contents of a directory, with no base folder
+	 */
+	private function zipDirectory( required string dir, required string zipFile ){
+		if ( fileExists( arguments.zipFile ) ) {
+			fileDelete( arguments.zipFile );
+		}
+		compress( format = "zip", source = arguments.dir, destination = arguments.zipFile, includeBaseFolder = false );
+	}
+
+	/**
+	 * Hex digest of a file with a java MessageDigest
+	 */
+	private string function digest( required string file, required string algorithm ){
+		var md = createObject( "java", "java.security.MessageDigest" ).getInstance( arguments.algorithm );
+		var bytes = md.digest( createObject( "java", "java.nio.file.Files" ).readAllBytes( createObject( "java", "java.nio.file.Paths" ).get( arguments.file, [] ) ) );
+		return lCase( createObject( "java", "java.util.HexFormat" ).of().formatHex( bytes ) );
+	}
+
+}
