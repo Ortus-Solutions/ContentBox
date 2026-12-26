@@ -23,7 +23,6 @@ component {
 		"cbsecurity",
 		"cbfeeds",
 		"cbmessagebox",
-		"bcrypt",
 		"cbmarkdown",
 		"jsonprettyprint",
 		"cbfs"

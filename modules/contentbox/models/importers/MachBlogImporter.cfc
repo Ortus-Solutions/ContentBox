@@ -25,7 +25,6 @@ component implements="ICBImporter" {
 
 	property name="htmlHelper" inject="HTMLHelper@coldbox";
 
-	property name="bCrypt" inject="BCrypt@BCrypt";
 
 	/**
 	 * Constructor
@@ -96,7 +95,7 @@ component implements="ICBImporter" {
 				var props = {
 					email    : q.email[ x ],
 					username : q.email[ x ],
-					password : bcrypt.hashPassword( defaultPassword ),
+					password : BCryptHash( defaultPassword, 12 ),
 					isActive : q.is_active[ x ],
 					firstName: q.first_name[ x ],
 					lastName : q.last_name[ x ]
