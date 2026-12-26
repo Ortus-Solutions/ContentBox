@@ -370,34 +370,6 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 	}
 
 	/**
-	 * Check if the installer is present
-	 */
-	boolean function isInstallationPresent() {
-		if (
-			structKeyExists( variables.moduleSettings, "contentbox-installer" ) &&
-				directoryExists( variables.moduleSettings[ "contentbox-installer" ].path )
-		) {
-			return true;
-		}
-
-		return false;
-	}
-
-	/**
-	 * Delete the installer module
-	 */
-	boolean function deleteInstaller() {
-		if (
-			structKeyExists( variables.moduleSettings, "contentbox-installer" ) &&
-				directoryExists( variables.moduleSettings[ "contentbox-installer" ].path )
-		) {
-			directoryDelete( variables.moduleSettings[ "contentbox-installer" ].path, true );
-			return true;
-		}
-		return false;
-	}
-
-	/**
 	 * Check if contentbox has been installed by checking if there are no settings and no cb_active ONLY
 	 * If the query comes back with active, it will not run it again.
 	 */
