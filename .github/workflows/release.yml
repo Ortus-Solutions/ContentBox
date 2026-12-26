@@ -131,13 +131,22 @@ jobs:
           tag: v${{ env.VERSION }}
 
       - name: Build ContentBox Variants for ${{ env.BRANCH }} v${{ env.VERSION }}
+        env:
+          CONTENTBOX_BUILD_VERSION: ${{ env.VERSION }}
+          CONTENTBOX_BUILD_NUMBER: ${{ github.run_number }}
+          CONTENTBOX_BUILD_BRANCH: ${{ env.BRANCH }}
+          CONTENTBOX_BUILD_PLATFORM: all
         run: |
-          ant -Dcontentbox.version=${{ env.VERSION }} -Dbuild.number=${{ github.run_number }} -Dbuild.branch=${{ env.BRANCH }} -f build/build.xml
+          # module, site and the BoxLang servlet WAR
+          box task run build/Build.bx war
+          # Express for linux, macOS and Windows
+          box task run build/Build.bx express
+          # md5 and sha512 for every artifact
+          box task run build/Build.bx checksums
           cat build/build-contentbox/module/box.json
 
       - name: List Variants
-        run: ls -R
-        working-directory: build/build-contentbox
+        run: ls -lhR artifacts/contentbox
 
       - name: Commit Changelog [unreleased] with latest version
         uses: EndBug/add-and-commit@v10
