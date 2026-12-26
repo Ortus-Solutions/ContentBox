@@ -1,0 +1,18 @@
+/**
+ * BoxLang configuration for the packaged ContentBox runtimes: the WAR, Express and Docker.
+ * The datasource is read from environment variables, so the same package runs on any database.
+ *
+ *   DB_DRIVER            sqlite, mysql, postgresql, mssql, oracle
+ *   DB_CONNECTIONSTRING  the full JDBC url, for example jdbc:mysql://db:3306/contentbox
+ *   DB_USER, DB_PASSWORD credentials, not used by SQLite
+ */
+{
+	"datasources": {
+		"contentbox": {
+			"driver": "${env.DB_DRIVER:sqlite}",
+			"connectionString": "${env.DB_CONNECTIONSTRING:}",
+			"username": "${env.DB_USER:}",
+			"password": "${env.DB_PASSWORD:}"
+		}
+	}
+}

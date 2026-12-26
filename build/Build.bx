@@ -20,6 +20,20 @@ class {
 		"cfc", "cfm", "cfml", "bx", "bxm", "bxs", "json", "md", "xml", "properties", "txt", "html", "yml", "yaml"
 	];
 
+	// The BoxLang servlet runtime and the rewrite filter packaged in the WAR. Both downloads are verified by SHA-256.
+	variables.SERVLET_VERSION = "1.20.1";
+	variables.SERVLET_SHA256  = "ad065f09fb7731de335a129f3fd4d462ff8a23947c3a510c11480168a2fbe9cf";
+	variables.SERVLET_URL     = "https://downloads.ortussolutions.com/ortussolutions/boxlang-runtimes/boxlang-servlet/{version}/boxlang-servlet-{version}.war";
+	variables.TUCKEY_VERSION  = "5.1.3";
+	variables.TUCKEY_SHA256   = "9bfe1cd61c06c18fb0aba1175347bb4a23f2c34af56f8eb01a5d7753a1f2dd5c";
+	variables.TUCKEY_URL      = "https://repo1.maven.org/maven2/org/tuckey/urlrewritefilter/{version}/urlrewritefilter-{version}.jar";
+	// The BoxLang modules installed in the home of the packaged runtimes
+	variables.BX_MODULES = [
+		"bx-orm@2.1.1", "bx-compat-cfml@1.40.0", "bx-esapi@1.12.0", "bx-mail@1.4.16", "bx-pdf@1.6.10",
+		"bx-password-encrypt@1.0.2", "bx-sqlite@1.3.0", "bx-mysql@1.2.0", "bx-postgresql@1.2.0",
+		"bx-mssql@1.6.0", "bx-oracle@1.10.0"
+	];
+
 	/**
 	 * Default target: build everything that does not need a downloaded runtime
 	 */
@@ -28,12 +42,12 @@ class {
 	}
 
 	/**
-	 * Build every variant
+	 * Build every variant and the checksums
 	 */
 	function all( string version = "", string buildNumber = "", string branch = "" ){
 		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
-		module( ctx.version, ctx.buildNumber, ctx.branch );
-		site( ctx.version, ctx.buildNumber, ctx.branch );
+		// The WAR build also builds the module and the site
+		war( ctx.version, ctx.buildNumber, ctx.branch );
 		checksums( ctx.version );
 	}
 
@@ -119,6 +133,42 @@ class {
 	}
 
 	/**
+	 * Build the WAR: the BoxLang servlet on any Jakarta EE servlet container, tested on Tomcat 10.1.
+	 * artifacts/contentbox/{version}/contentbox-{version}.war
+	 *
+	 * Needs the dependencies installed in the working copy (`box install --production` at the root and in
+	 * modules/contentbox), the built front-end assets, and `bx-module` on the PATH.
+	 * The WAR reads its datasource from DB_DRIVER and DB_CONNECTIONSTRING, see build/resources/boxlang.json.
+	 */
+	function war( string version = "", string buildNumber = "", string branch = "" ){
+		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
+		var dir = ctx.buildDir & "/war";
+		module( ctx.version, ctx.buildNumber, ctx.branch );
+		site( ctx.version, ctx.buildNumber, ctx.branch );
+		freshDir( dir );
+
+		assembleApp( ctx, dir );
+
+		// WEB-INF: descriptor, rewrite rules and the two runtime jars
+		directoryCreate( dir & "/WEB-INF/lib", true, true );
+		fileCopy( ctx.root & "/build/resources/web.xml", dir & "/WEB-INF/web.xml" );
+		fileCopy( ctx.root & "/build/resources/urlrewrite.xml", dir & "/WEB-INF/urlrewrite.xml" );
+		var downloads = ctx.buildDir & "/downloads";
+		directoryCreate( downloads, true, true );
+		var servletWar = download( variables.SERVLET_URL.replace( "{version}", variables.SERVLET_VERSION, "all" ), downloads & "/boxlang-servlet-#variables.SERVLET_VERSION#.war", variables.SERVLET_SHA256 );
+		extractFile( servletWar, "WEB-INF/lib/boxlang-servlet-#variables.SERVLET_VERSION#.jar", dir & "/WEB-INF/lib" );
+		download( variables.TUCKEY_URL.replace( "{version}", variables.TUCKEY_VERSION, "all" ), dir & "/WEB-INF/lib/urlrewritefilter-#variables.TUCKEY_VERSION#.jar", variables.TUCKEY_SHA256 );
+
+		// The servlet uses WEB-INF/boxlang as its BoxLang home
+		boxlangHome( ctx, dir & "/WEB-INF/boxlang" );
+
+		var war = ctx.exports & "/contentbox-#ctx.version#.war";
+		zipDirectory( dir, war );
+		print.line( "Built " & war ).toConsole();
+		return war;
+	}
+
+	/**
 	 * Write an .md5 and a .sha512 file next to every zip, war and bundle in the exports folder
 	 */
 	function checksums( string version = "" ){
@@ -158,6 +208,91 @@ class {
 			directoryCreate( ctx.exports, true );
 		}
 		return ctx;
+	}
+
+	/**
+	 * Assemble the application for the packaged runtimes (WAR and Express): the site, the ContentBox module with its
+	 * installed dependencies, and ColdBox. The files that only apply to a CommandBox server are left out.
+	 */
+	private function assembleApp( required struct ctx, required string dir ){
+		copyTree( ctx.buildDir & "/site", arguments.dir, [ ".env", ".cfconfig.json", "server.json" ] );
+		copyTree( ctx.buildDir & "/module", arguments.dir & "/modules/contentbox", [] );
+
+		var deps = ctx.root & "/modules/contentbox/modules/contentbox-deps/modules";
+		if ( !directoryExists( deps ) || !directoryList( deps, false, "name" ).len() ) {
+			throw( type = "Build.MissingDependencies", message = "No dependencies found in #deps#. Run `box install --production` in modules/contentbox first." );
+		}
+		copyTree( deps, arguments.dir & "/modules/contentbox/modules/contentbox-deps/modules", [ "node_modules" ] );
+
+		var coldbox = ctx.root & "/lib/coldbox";
+		if ( !directoryExists( coldbox ) ) {
+			throw( type = "Build.MissingDependencies", message = "ColdBox is not installed in #coldbox#. Run `box install --production` first." );
+		}
+		copyTree( coldbox, arguments.dir & "/lib/coldbox", [ "node_modules", "tests", "apidocs" ] );
+	}
+
+	/**
+	 * Create a BoxLang home with the packaged runtime configuration and the BoxLang modules installed
+	 */
+	private function boxlangHome( required struct ctx, required string home ){
+		directoryCreate( arguments.home & "/config", true, true );
+		fileCopy( ctx.root & "/build/resources/boxlang.json", arguments.home & "/config/boxlang.json" );
+		variables.BX_MODULES.each( ( moduleName ) => {
+			var pb = createObject( "java", "java.lang.ProcessBuilder" ).init( [ "bx-module", "install", moduleName ] );
+			pb.environment().put( "BOXLANG_HOME", home );
+			pb.redirectErrorStream( true );
+			var process = pb.start();
+			var output  = createObject( "java", "java.lang.String" ).init( process.getInputStream().readAllBytes(), "UTF-8" );
+			if ( process.waitFor() != 0 || output.contains( "ERROR" ) ) {
+				throw( type = "Build.ModuleInstall", message = "Could not install BoxLang module #moduleName#", detail = output );
+			}
+			print.line( "Installed " & moduleName ).toConsole();
+		} );
+	}
+
+	/**
+	 * Download a file, retrying when the server rate limits, and verify its SHA-256 checksum
+	 */
+	private string function download( required string url, required string target, required string sha256 ){
+		if ( !fileExists( arguments.target ) ) {
+			var client  = createObject( "java", "java.net.http.HttpClient" ).newHttpClient();
+			var httpRequest = createObject( "java", "java.net.http.HttpRequest" ).newBuilder( createObject( "java", "java.net.URI" ).create( arguments.url ) ).build();
+			var path    = createObject( "java", "java.nio.file.Paths" ).get( arguments.target, [] );
+			var handler = createObject( "java", "java.net.http.HttpResponse$BodyHandlers" ).ofFile( path );
+			for ( var attempt = 1; attempt <= 4; attempt++ ) {
+				var httpResponse = client.send( httpRequest, handler );
+				if ( httpResponse.statusCode() == 200 ) {
+					break;
+				}
+				if ( attempt == 4 ) {
+					throw( type = "Build.DownloadFailed", message = "Download of #arguments.url# failed with status #httpResponse.statusCode()#" );
+				}
+				sleep( 30000 * attempt );
+			}
+		}
+		var actual = digest( arguments.target, "SHA-256" );
+		if ( actual != arguments.sha256 ) {
+			fileDelete( arguments.target );
+			throw( type = "Build.ChecksumMismatch", message = "SHA-256 of #arguments.url# is #actual#, expected #arguments.sha256#" );
+		}
+		return arguments.target;
+	}
+
+	/**
+	 * Extract one file of a zip into a directory
+	 */
+	private function extractFile( required string zipFile, required string entry, required string targetDir ){
+		var zip = createObject( "java", "java.util.zip.ZipFile" ).init( arguments.zipFile );
+		try {
+			var found = zip.getEntry( arguments.entry );
+			if ( isNull( found ) ) {
+				throw( type = "Build.MissingEntry", message = "#arguments.entry# not found in #arguments.zipFile#" );
+			}
+			var target = createObject( "java", "java.nio.file.Paths" ).get( arguments.targetDir & "/" & getFileFromPath( arguments.entry ), [] );
+			createObject( "java", "java.nio.file.Files" ).copy( zip.getInputStream( found ), target, [ createObject( "java", "java.nio.file.StandardCopyOption" ).REPLACE_EXISTING ] );
+		} finally {
+			zip.close();
+		}
 	}
 
 	/**
@@ -226,10 +361,15 @@ class {
 	 * Zip the contents of a directory, with no base folder
 	 */
 	private function zipDirectory( required string dir, required string zipFile ){
+		// compress() always ends the file name in .zip, so a .war is built as a .zip and renamed
+		var tempZip = arguments.zipFile.reReplace( "\.zip$", "" ) & ".zip";
 		if ( fileExists( arguments.zipFile ) ) {
 			fileDelete( arguments.zipFile );
 		}
-		compress( format = "zip", source = arguments.dir, destination = arguments.zipFile, includeBaseFolder = false );
+		compress( format = "zip", source = arguments.dir, destination = tempZip, includeBaseFolder = false );
+		if ( tempZip != arguments.zipFile ) {
+			fileMove( tempZip, arguments.zipFile );
+		}
 	}
 
 	/**
