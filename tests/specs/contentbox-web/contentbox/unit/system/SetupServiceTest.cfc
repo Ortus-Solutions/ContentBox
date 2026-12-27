@@ -79,7 +79,7 @@ component extends="tests.resources.BaseTest" {
 			} );
 
 			it( "rejects a weak admin password before it writes anything", () => {
-				[ "short1A!", "alllowercase1!", "ALLUPPERCASE1!", "NoDigitsHere!", "NoSymbols123x" ].each( ( weak ) => {
+				[ "sh0rt!A", "alllowercase1!", "ALLUPPERCASE1!", "NoDigitsHere!", "NoSymbols123x" ].each( ( weak ) => {
 					variables.options.adminPassword = weak;
 					expect( () => variables.model.setup( variables.options ) ).toThrow(
 						type  = "SetupService.InvalidOptions",
