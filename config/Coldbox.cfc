@@ -23,7 +23,7 @@ component {
 			appName                 : getSystemSetting( "APPNAME", "ContentBox Modular CMS" ),
 			eventName               : "event",
 			// Development Settings
-			reinitPassword          : getSystemSetting( "COLDBOX_REINITPASSWORD", "@fwPassword@" ),
+			reinitPassword          : resolveReinitPassword(),
 			reinitKey               : "fwreinit",
 			handlersIndexAutoReload : false,
 			// Implicit Events
@@ -184,6 +184,21 @@ component {
 		// logbox.debug 	= [ "coldbox.system.web.services" ];
 		// logbox.debug 	= [ "coldbox.system.aop" ];
 		// logbox.debug 	= [ "root" ];
+	}
+
+
+	/**
+	 * The framework reinit password. The old web installer replaced a placeholder in this file with a random value.
+	 * ContentBox 7 has no installer, so when COLDBOX_REINITPASSWORD is not set (or is still the old public
+	 * placeholder) a random password is generated for this process: nobody can reinit with a value they can read.
+	 * Set COLDBOX_REINITPASSWORD to be able to reinit.
+	 */
+	private string function resolveReinitPassword(){
+		var configured = getSystemSetting( "COLDBOX_REINITPASSWORD", "" );
+		if ( !len( configured ) || configured == "@fwPassword@" ) {
+			return hash( createUUID() & createUUID() & getTickCount(), "SHA-256" );
+		}
+		return configured;
 	}
 
 }

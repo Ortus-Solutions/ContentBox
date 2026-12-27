@@ -910,7 +910,9 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 
 		// iterate and override
 		for ( var thisKey in environmentSettings ) {
-			if ( reFindNoCase( "^contentbox\_", thisKey ) ) {
+			// CONTENTBOX_ADMIN_*, CONTENTBOX_SITE_*, CONTENTBOX_MAIL_*, CONTENTBOX_AUTO_MIGRATE, CONTENTBOX_PORT and CONTENTBOX_HOST provision or launch an install,
+			// they are not settings and some are passwords, so they are not cached as settings and never logged
+			if ( reFindNoCase( "^contentbox\_", thisKey ) && !reFindNoCase( "^contentbox\_(admin\_|site\_|mail\_|auto\_migrate$|port$|host$)", thisKey ) ) {
 				overrides[ reReplaceNoCase(
 					thisKey,
 					"^contentbox\_",
@@ -938,7 +940,9 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 		storeSettings( settingsContainer );
 
 		// Log it
-		variables.log.info( "ContentBox environment overrides loaded.", overrides );
+		// Never log a value that looks like a secret
+		var loggable = overrides.map( ( key, value ) => reFindNoCase( "(password|secret|token|key)", key ) ? "***" : value );
+		variables.log.info( "ContentBox environment overrides loaded.", loggable );
 	}
 
 	/******************************** PRIVATE ************************************************/

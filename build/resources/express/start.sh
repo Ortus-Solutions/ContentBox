@@ -17,6 +17,11 @@ export BOXLANG_HOME="$ROOT/boxlang"
 chmod +x "$ROOT/jre/bin/"* "$ROOT/miniserver/bin/boxlang-miniserver" 2>/dev/null
 
 : "${DB_DRIVER:=sqlite}"
+# DEFAULT_DB is true when this script provides the database, a DB_CONNECTIONSTRING you set is yours
+DEFAULT_DB=false
+if [ "$DB_DRIVER" = "sqlite" ] && [ -z "$DB_CONNECTIONSTRING" ]; then
+	DEFAULT_DB=true
+fi
 if [ "$DB_DRIVER" = "sqlite" ]; then
 	mkdir -p "$ROOT/data"
 	DB_FILE="$ROOT/data/contentbox.sqlite"
@@ -31,7 +36,7 @@ export DB_DRIVER DB_CONNECTIONSTRING
 export CONTENTBOX_AUTO_MIGRATE
 
 # First start: ask for the administrator, unless the variables are already set
-if [ -z "$CONTENTBOX_ADMIN_PASSWORD" ] && [ "$DB_DRIVER" = "sqlite" ] && [ ! -f "$DB_FILE" ]; then
+if [ -z "$CONTENTBOX_ADMIN_PASSWORD" ] && [ "$DEFAULT_DB" = "true" ] && [ ! -f "$DB_FILE" ]; then
 	if [ ! -t 0 ]; then
 		echo "First start: set CONTENTBOX_ADMIN_USERNAME, CONTENTBOX_ADMIN_EMAIL and CONTENTBOX_ADMIN_PASSWORD, then run ./start.sh again."
 		exit 1

@@ -18,6 +18,9 @@ set "JAVA_HOME=%ROOT%\jre"
 set "BOXLANG_HOME=%ROOT%\boxlang"
 
 if not defined DB_DRIVER set "DB_DRIVER=sqlite"
+rem DEFAULT_DB is true when this script provides the database, a DB_CONNECTIONSTRING you set is yours
+set "DEFAULT_DB=false"
+if /i "%DB_DRIVER%"=="sqlite" if not defined DB_CONNECTIONSTRING set "DEFAULT_DB=true"
 if /i "%DB_DRIVER%"=="sqlite" (
 	if not exist "%ROOT%\data" mkdir "%ROOT%\data"
 	set "DB_FILE=%ROOT%\data\contentbox.sqlite"
@@ -29,7 +32,7 @@ rem Build the database on the first start, then keep it up to date
 if not defined CONTENTBOX_AUTO_MIGRATE set "CONTENTBOX_AUTO_MIGRATE=true"
 
 rem First start: ask for the administrator, unless the variables are already set
-if not defined CONTENTBOX_ADMIN_PASSWORD if /i "%DB_DRIVER%"=="sqlite" if not exist "%DB_FILE%" (
+if not defined CONTENTBOX_ADMIN_PASSWORD if "%DEFAULT_DB%"=="true" if not exist "%DB_FILE%" (
 	echo Welcome to ContentBox. Let's create the administrator.
 	set /p "CONTENTBOX_ADMIN_USERNAME=Username [admin]: "
 	if not defined CONTENTBOX_ADMIN_USERNAME set "CONTENTBOX_ADMIN_USERNAME=admin"

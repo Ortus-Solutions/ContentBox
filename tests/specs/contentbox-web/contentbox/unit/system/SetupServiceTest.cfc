@@ -28,6 +28,7 @@ component extends="tests.resources.BaseTest" {
 				variables.settingService = createMock( "contentbox.models.system.SettingService" )
 					.$( "isCBReady", false )
 					.$( "activateCB" )
+					.$( "flushSettingsCache" )
 					.$( "saveAll" )
 					.$( "findByName", createStub().$( "setValue", createStub() ) );
 				variables.authorService = createStub()
@@ -75,6 +76,28 @@ component extends="tests.resources.BaseTest" {
 					expect( e.message ).toInclude( "adminPassword" );
 				}
 				expect( variables.authorService.$count( "save" ) ).toBe( 0 );
+			} );
+
+			it( "rejects a weak admin password before it writes anything", () => {
+				[ "short1A!", "alllowercase1!", "ALLUPPERCASE1!", "NoDigitsHere!", "NoSymbols123x" ].each( ( weak ) => {
+					variables.options.adminPassword = weak;
+					expect( () => variables.model.setup( variables.options ) ).toThrow(
+						type  = "SetupService.InvalidOptions",
+						regex = "adminPassword"
+					);
+				} );
+				expect( variables.authorService.$count( "save" ) ).toBe( 0 );
+			} );
+
+			it( "keeps the admin password exactly as given, spaces included", () => {
+				variables.options.adminPassword = " Str0ng-Pass-123 ";
+				variables.model.setup( variables.options );
+				expect( variables.authorService.$callLog().new[ 1 ][ 1 ].password ).toBe( " Str0ng-Pass-123 " );
+			} );
+
+			it( "flushes the settings cache once everything is saved", () => {
+				variables.model.setup( variables.options );
+				expect( variables.settingService.$count( "flushSettingsCache" ) ).toBe( 1 );
 			} );
 
 			it( "rejects an invalid admin email", () => {
@@ -151,8 +174,8 @@ component extends="tests.resources.BaseTest" {
 					var env = {
 						"CONTENTBOX_ADMIN_USERNAME" : "bob",
 						"CONTENTBOX_ADMIN_EMAIL"    : "bob@example.com",
-						"CONTENTBOX_ADMIN_PASSWORD" : "Bob-Pass-123",
-						"CONTENTBOX_SITE_NAME"      : "Bob Site"
+						"CONTENTBOX_ADMIN_PASSWORD" : " Bob-Pass-123 ",
+						"CONTENTBOX_SITE_NAME"      : "  Bob Site  "
 					};
 					variables.model.$( "readSetting" ).$callback( ( name ) => env.keyExists( name ) ? env[ name ] : "" );
 
@@ -161,6 +184,8 @@ component extends="tests.resources.BaseTest" {
 					expect( found ).toHaveKey( "adminUsername" );
 					expect( found.adminUsername ).toBe( "bob" );
 					expect( found.siteName ).toBe( "Bob Site" );
+					// the password is not trimmed, the other options are
+					expect( found.adminPassword ).toBe( " Bob-Pass-123 " );
 					// options that are not set are left out so the defaults apply
 					expect( found ).notToHaveKey( "siteTagLine" );
 				} );

@@ -26,10 +26,12 @@ component accessors="true" singleton {
 	 * The options setup() understands, with the environment variable that fills each one
 	 * and the default used when it is not sent. A key with no default is required.
 	 */
+	this.MIN_PASSWORD_LENGTH = 8;
+
 	this.OPTIONS = [
 		{ key : "adminUsername", env : "CONTENTBOX_ADMIN_USERNAME", required : true },
 		{ key : "adminEmail", env : "CONTENTBOX_ADMIN_EMAIL", required : true },
-		{ key : "adminPassword", env : "CONTENTBOX_ADMIN_PASSWORD", required : true },
+		{ key : "adminPassword", env : "CONTENTBOX_ADMIN_PASSWORD", required : true, secret : true },
 		{ key : "adminFirstName", env : "CONTENTBOX_ADMIN_FIRSTNAME", default : "Admin" },
 		{ key : "adminLastName", env : "CONTENTBOX_ADMIN_LASTNAME", default : "User" },
 		{ key : "siteName", env : "CONTENTBOX_SITE_NAME", default : "My ContentBox Site" },
@@ -42,7 +44,7 @@ component accessors="true" singleton {
 		{ key : "siteOutgoingEmail", env : "CONTENTBOX_SITE_OUTGOING_EMAIL", default : "" },
 		{ key : "mailServer", env : "CONTENTBOX_MAIL_SERVER", default : "" },
 		{ key : "mailUsername", env : "CONTENTBOX_MAIL_USERNAME", default : "" },
-		{ key : "mailPassword", env : "CONTENTBOX_MAIL_PASSWORD", default : "" },
+		{ key : "mailPassword", env : "CONTENTBOX_MAIL_PASSWORD", default : "", secret : true },
 		{ key : "mailSmtp", env : "CONTENTBOX_MAIL_SMTP", default : "25" },
 		{ key : "mailTls", env : "CONTENTBOX_MAIL_TLS", default : "false" },
 		{ key : "mailSsl", env : "CONTENTBOX_MAIL_SSL", default : "false" }
@@ -82,6 +84,9 @@ component accessors="true" singleton {
 		var results = {};
 		this.OPTIONS.each( ( o ) => {
 			var value = readSetting( o.env );
+			if ( !o.keyExists( "secret" ) ) {
+				value = trim( value );
+			}
 			if ( len( value ) ) {
 				results[ o.key ] = value;
 			}
@@ -117,6 +122,9 @@ component accessors="true" singleton {
 			variables.settingService.activateCB();
 		}
 
+		// The site was saved before the settings were, so the cached settings are stale
+		variables.settingService.flushSettingsCache();
+
 		// Reload the security rules into the firewall, if it is loaded yet
 		try {
 			variables.coldbox
@@ -150,7 +158,8 @@ component accessors="true" singleton {
 		if ( isNull( value ) ) {
 			value = javaSystem.getProperty( arguments.name );
 		}
-		return isNull( value ) ? "" : trim( value );
+		// Raw: secrets must be kept as they were typed, the callers trim the options that are not secrets
+		return isNull( value ) ? "" : value;
 	}
 
 	/**
@@ -163,7 +172,8 @@ component accessors="true" singleton {
 			if ( options.keyExists( o.key ) && !isNull( options[ o.key ] ) ) {
 				value = options[ o.key ];
 			}
-			results[ o.key ] = isSimpleValue( value ) ? trim( value ) : value;
+			// Passwords are kept verbatim, a leading or trailing space is part of them
+			results[ o.key ] = ( isSimpleValue( value ) && !o.keyExists( "secret" ) ) ? trim( value ) : value;
 		} );
 
 		// The domain regex defaults to the domain, escaped
@@ -182,6 +192,17 @@ component accessors="true" singleton {
 	}
 
 	/**
+	 * Does a password meet the password rules of ContentBox?
+	 */
+	private boolean function isStrongPassword( required string password ){
+		return len( arguments.password ) >= this.MIN_PASSWORD_LENGTH
+		&& reFind( "[0-9]", arguments.password )
+		&& reFind( "[A-Z]", arguments.password )
+		&& reFind( "[a-z]", arguments.password )
+		&& reFind( "[^0-9A-Za-z]", arguments.password );
+	}
+
+	/**
 	 * Throw if a required option is missing or the email is not valid
 	 */
 	private void function validate( required struct opts ){
@@ -195,6 +216,13 @@ component accessors="true" singleton {
 
 		if ( len( opts.adminEmail ) && !isValid( "email", opts.adminEmail ) ) {
 			errors.append( "[adminEmail] is not a valid email address" );
+		}
+
+		// The same rules as the author password editor: 8 or more characters with a digit, an upper and a lower case letter and a symbol
+		if ( len( opts.adminPassword ) && !isStrongPassword( opts.adminPassword ) ) {
+			errors.append(
+				"[adminPassword] must be at least #this.MIN_PASSWORD_LENGTH# characters with a digit, an uppercase letter, a lowercase letter and a special character"
+			);
 		}
 
 		if ( errors.len() ) {
