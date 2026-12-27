@@ -59,7 +59,8 @@ class {
 	 */
 	function all( string version = "", string buildNumber = "", string branch = "" ){
 		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
-		// The WAR build also builds the module and the site
+		// The first target also builds the module and the site
+		app( ctx.version, ctx.buildNumber, ctx.branch );
 		war( ctx.version, ctx.buildNumber, ctx.branch );
 		// Express for every platform
 		express( ctx.version, ctx.buildNumber, ctx.branch, "all" );
@@ -143,6 +144,26 @@ class {
 		var zip = ctx.exports & "/contentbox-site-#ctx.version#.zip";
 		zipDirectory( dir, zip );
 		fileCopy( dir & "/box.json", ctx.exports & "/box-site.json" );
+		print.line( "Built " & zip ).toConsole();
+		return zip;
+	}
+
+	/**
+	 * Build the complete application without a server: the site, the ContentBox module with its dependencies and ColdBox.
+	 * The Docker image installs it. artifacts/contentbox/{version}/contentbox-app-{version}.zip
+	 *
+	 * Needs the dependencies installed in the working copy, like the WAR.
+	 */
+	function app( string version = "", string buildNumber = "", string branch = "" ){
+		var ctx = context( arguments.version, arguments.buildNumber, arguments.branch );
+		var dir = ctx.buildDir & "/app";
+		ensureBase( ctx );
+		freshDir( dir );
+
+		assembleApp( ctx, dir );
+
+		var zip = ctx.exports & "/contentbox-app-#ctx.version#.zip";
+		zipDirectory( dir, zip );
 		print.line( "Built " & zip ).toConsole();
 		return zip;
 	}
