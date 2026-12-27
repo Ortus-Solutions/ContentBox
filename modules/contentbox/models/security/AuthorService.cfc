@@ -7,7 +7,6 @@
  */
 component extends  ="cborm.models.VirtualEntityService" accessors="true" singleton {
 	// DI
-	property name="bCrypt" inject="BCrypt@BCrypt";
 
 	property name="dateUtil" inject="DateUtil@contentbox";
 
@@ -184,7 +183,7 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" singlet
 	 * @return true if they match
 	 */
 	boolean function isSameHash( required incoming, required target ) {
-		return variables.bcrypt.checkPassword( arguments.incoming, arguments.target );
+		return BCryptVerify( arguments.incoming, arguments.target );
 	}
 
 	/**
@@ -224,7 +223,7 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" singlet
 		// bcrypt password if new author
 		if ( !arguments.author.isLoaded() || arguments.passwordChange ) {
 			// bcrypt the incoming password
-			arguments.author.setPassword( variables.bcrypt.hashPassword( arguments.author.getPassword() ) );
+			arguments.author.setPassword( BCryptHash( arguments.author.getPassword(), 12 ) );
 		}
 
 		// save the author

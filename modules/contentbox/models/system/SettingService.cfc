@@ -370,34 +370,6 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 	}
 
 	/**
-	 * Check if the installer is present
-	 */
-	boolean function isInstallationPresent() {
-		if (
-			structKeyExists( variables.moduleSettings, "contentbox-installer" ) &&
-				directoryExists( variables.moduleSettings[ "contentbox-installer" ].path )
-		) {
-			return true;
-		}
-
-		return false;
-	}
-
-	/**
-	 * Delete the installer module
-	 */
-	boolean function deleteInstaller() {
-		if (
-			structKeyExists( variables.moduleSettings, "contentbox-installer" ) &&
-				directoryExists( variables.moduleSettings[ "contentbox-installer" ].path )
-		) {
-			directoryDelete( variables.moduleSettings[ "contentbox-installer" ].path, true );
-			return true;
-		}
-		return false;
-	}
-
-	/**
 	 * Check if contentbox has been installed by checking if there are no settings and no cb_active ONLY
 	 * If the query comes back with active, it will not run it again.
 	 */
@@ -938,7 +910,9 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 
 		// iterate and override
 		for ( var thisKey in environmentSettings ) {
-			if ( reFindNoCase( "^contentbox\_", thisKey ) ) {
+			// CONTENTBOX_ADMIN_*, CONTENTBOX_SITE_*, CONTENTBOX_MAIL_*, CONTENTBOX_AUTO_MIGRATE, CONTENTBOX_PORT and CONTENTBOX_HOST provision or launch an install,
+			// they are not settings and some are passwords, so they are not cached as settings and never logged
+			if ( reFindNoCase( "^contentbox\_", thisKey ) && !reFindNoCase( "^contentbox\_(admin\_|site\_|mail\_|auto\_migrate$|port$|host$)", thisKey ) ) {
 				overrides[ reReplaceNoCase(
 					thisKey,
 					"^contentbox\_",
@@ -966,7 +940,9 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 		storeSettings( settingsContainer );
 
 		// Log it
-		variables.log.info( "ContentBox environment overrides loaded.", overrides );
+		// Never log a value that looks like a secret
+		var loggable = overrides.map( ( key, value ) => reFindNoCase( "(password|secret|token|key)", key ) ? "***" : value );
+		variables.log.info( "ContentBox environment overrides loaded.", loggable );
 	}
 
 	/******************************** PRIVATE ************************************************/

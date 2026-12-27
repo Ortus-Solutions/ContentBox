@@ -38,9 +38,13 @@ component extends="coldbox.system.Interceptor" {
 			return;
 		}
 
-		// Verify ContentBox installer has been ran?
+		// Verify ContentBox has been set up
 		if ( !settingService.isCBReady() ) {
-			relocate( "cbInstaller" );
+			throw(
+				message = "ContentBox is not set up yet",
+				detail  = "Run 'box contentbox setup' or set the CONTENTBOX_ADMIN_USERNAME, CONTENTBOX_ADMIN_EMAIL and CONTENTBOX_ADMIN_PASSWORD environment variables and restart",
+				type    = "ContentBoxNotSetup"
+			);
 		}
 
 		/************************************** SETUP CONTEXT REQUEST *********************************************/
@@ -157,8 +161,6 @@ component extends="coldbox.system.Interceptor" {
 		prc.xehSearchGlobal = "#prc.cbAdminEntryPoint#.content.search";
 		// Prepare Admin Actions
 		prc.xehAdminAction = "#prc.cbAdminEntryPoint#.dashboard.reload";
-		// Installer Check
-		prc.installerCheck = variables.settingService.isInstallationPresent();
 	}
 
 }

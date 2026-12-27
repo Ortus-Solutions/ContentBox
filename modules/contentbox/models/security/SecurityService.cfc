@@ -29,7 +29,6 @@ component singleton {
 
 	property name="cache" inject="cachebox:template";
 
-	property name="bCrypt" inject="BCrypt@BCrypt";
 
 	property name="cbCSRF" inject="@cbcsrf";
 
@@ -184,7 +183,7 @@ component singleton {
 
 		// Validate password using bcrypt
 		try {
-			var isSamePassword = variables.bcrypt.checkPassword( arguments.password, oAuthor.getPassword() );
+			var isSamePassword = BCryptVerify( arguments.password, oAuthor.getPassword() );
 		} catch (any e) {
 			var isSamePassword = false;
 		}
@@ -218,7 +217,7 @@ component singleton {
 	 * @string The string to bcrypt
 	 */
 	string function encryptString( required string ) {
-		return variables.bCrypt.hashPassword( arguments.string );
+		return BCryptHash( arguments.string, 12 );
 	}
 
 	/**

@@ -40,19 +40,13 @@ component extends="coldbox.system.Interceptor" {
 		// cbsecurity only sets the user on authenticated requests, so make sure an (anonymous) author is always in the prc
 		param prc.oCurrentAuthor = variables.securityService.getAuthorSession();
 
-		// Verify ContentBox installer has been ran?
+		// Verify ContentBox has been set up
 		if ( !settingService.isCBReady() ) {
-			// Check if installer module exists, else throw exception
-			if ( controller.getSetting( "modules" ).keyExists( "contentbox-installer" ) ) {
-				// Relocate to it
-				relocate( "cbInstaller" );
-			} else {
-				throw(
-					message = "Oops! ContentBox is not installed and the Installer module cannot be found",
-					detail  = "To install the installer module use CommandBox via 'install contentbox-installer'",
-					type    = "ContentBoxInstallerMissing"
-				);
-			}
+			throw(
+				message = "ContentBox is not set up yet",
+				detail  = "Run 'box contentbox setup' or set the CONTENTBOX_ADMIN_USERNAME, CONTENTBOX_ADMIN_EMAIL and CONTENTBOX_ADMIN_PASSWORD environment variables and restart",
+				type    = "ContentBoxNotSetup"
+			);
 		}
 
 		// Prepare UI Request

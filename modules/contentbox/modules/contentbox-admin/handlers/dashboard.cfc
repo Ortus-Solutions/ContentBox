@@ -30,7 +30,6 @@ component extends="baseHandler" {
 	 */
 	function index( event, rc, prc ) {
 		// exit Handlers
-		prc.xehDeleteInstaller = "#prc.cbAdminEntryPoint#.dashboard.deleteInstaller";
 		// Ajax Loaded handlers
 		prc.xehLatestSystemEdits = "#prc.cbAdminEntryPoint#.dashboard.latestSystemEdits";
 		prc.xehLatestUserDrafts = "#prc.cbAdminEntryPoint#.dashboard.latestUserDrafts";
@@ -41,8 +40,6 @@ component extends="baseHandler" {
 		prc.xehLatestSnapshot = "#prc.cbAdminEntryPoint#.dashboard.latestSnapshot";
 		prc.xehLatestLogins = "#prc.cbAdminEntryPoint#.dashboard.latestLogins";
 
-		// Installer Check
-		prc.installerCheck = variables.settingService.isInstallationPresent();
 		// Welcome Body
 		prc.welcomeBody = variables.markdown.toHTML( prc.cbSettings.cb_dashboard_welcome_body );
 		// Light up
@@ -223,27 +220,6 @@ component extends="baseHandler" {
 	function latestLogins( event, rc, prc ) {
 		prc.lastLogins = loginTrackerService.getLastLogins( max = prc.cbsettings.cb_security_blocktime );
 		event.setView( view = "dashboard/latestLogins", layout = "ajax" );
-	}
-
-	/*************************************** UTILITY ACTIONS *********************************/
-
-	/**
-	 * delete installer module
-	 *
-	 * @return JSON
-	 */
-	function deleteInstaller() {
-		var results = { "ERROR": false, "MESSAGE": "" };
-
-		try {
-			variables.settingService.deleteInstaller();
-			results[ "MESSAGE" ] = "The installer module has been successfully deleted.";
-		} catch (Any e) {
-			results[ "ERROR" ] = true;
-			results[ "MESSAGE" ] = "Error removing installer: #e.message#";
-		}
-
-		event.renderData( data = results, type = "json" );
 	}
 
 	/**

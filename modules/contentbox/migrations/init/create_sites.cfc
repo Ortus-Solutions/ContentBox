@@ -31,7 +31,7 @@ component {
 					table.string( "mediaDisk", 50 ).nullable();
 					table.text( "domainAliases" ).nullable();
 
-					table.index( [ "slug"], "idx_siteSlug" );
+					// No separate index on slug: its unique constraint already indexes it, and Oracle refuses a second index on the same column list (ORA-01408)
 					table.index( [ "isDeleted"], "idx_sites_deleted" );
 				}
 			);

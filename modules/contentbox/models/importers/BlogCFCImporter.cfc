@@ -45,7 +45,6 @@ component implements="contentbox.models.importers.ICBImporter" {
 
 	property name="settingService" inject="id:settingService@contentbox";
 
-	property name="bCrypt" inject="BCrypt@BCrypt";
 
 	// ------------------------------------------------------------------------------------------------
 	// Constructor
@@ -108,7 +107,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 				var props = {
 					email    : qAuthors.username[ x ],
 					username : qAuthors.username[ x ],
-					password : bcrypt.hashPassword( defaultPassword ),
+					password : BCryptHash( defaultPassword, 12 ),
 					isActive : 1,
 					firstName: listFirst( qAuthors.name[ x ], " " ),
 					lastName : trim(

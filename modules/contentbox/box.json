@@ -32,12 +32,13 @@
         "cbsecurity":"^3.10.0",
         "cbfeeds":"^2.0.0",
         "cbmessagebox":"^4.1.0",
-        "bcrypt":"^3.2.0",
         "cbmarkdown":"^3.7.0",
         "cbSwagger":"^3.1.5",
         "jsonprettyprint":"^1.4.2",
         "cbfs":"^1.2.1",
-        "cors":"^3.0.9"
+        "cors":"^3.0.9",
+        "cfmigrations":"^5.1.3",
+        "qb":"^13.0.0"
     },
     "installPaths":{
         "cborm":"modules/contentbox-deps/modules/cborm/",
@@ -46,12 +47,13 @@
         "cbsecurity":"modules/contentbox-deps/modules/cbsecurity/",
         "cbfeeds":"modules/contentbox-deps/modules/cbfeeds/",
         "cbmessagebox":"modules/contentbox-deps/modules/cbmessagebox/",
-        "BCrypt":"modules/contentbox-deps/modules/BCrypt/",
         "cbmarkdown":"modules/contentbox-deps/modules/cbmarkdown/",
         "cbSwagger":"modules/contentbox-deps/modules/cbSwagger/",
         "jsonprettyprint":"modules/contentbox-deps/modules/jsonprettyprint/",
         "cbfs":"modules/contentbox-deps/modules/cbfs/",
-        "cors":"modules/contentbox-deps/modules/cors/"
+        "cors":"modules/contentbox-deps/modules/cors/",
+        "cfmigrations":"modules/contentbox-deps/modules/cfmigrations/",
+        "qb":"modules/contentbox-deps/modules/qb/"
     },
     "devDependencies":{},
     "scripts":{}

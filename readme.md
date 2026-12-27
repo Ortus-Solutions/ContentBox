@@ -70,26 +70,28 @@ And constructed with the following guidelines:
 
 # ContentBox Installation
 
-You can follow in-depth installation instructions here: https://contentbox.ortusbooks.com/getting-started/installation or you can use [CommandBox](https://www.ortussolutions.com/products/commandbox) to quickly get up and running with ContentBox.  You can install it in three different formats:
+You can follow in-depth installation instructions here: https://contentbox.ortusbooks.com/getting-started/installation
 
-1. **ContentBox Installer** : Installs a new ColdBox configured site with our ContentBox DSN Creator, ContentBox Installer and ContentBox Modules installed: `box install contentbox-installer`
-2. **ContentBox Site**: Create a new ColdBox configured site with the ContentBox Module installed.  This does not contain our installer or DSN creator modules (Great for containers or pre-installed sites) : `box install contentbox-site`
-3. **ContentBox Module**: Install ContentBox as a module into an existing ColdBox application (Requires ORM configuration, manual installation): `box install contentbox`
-4. **ContentBox Installer Module** : You can also install ONLY the ContentBox installer module as an addon: `box install contentbox-installer-module`.
+ContentBox 7 has no web installer. Install with the [ContentBox CLI](https://github.com/Ortus-Solutions/contentbox-cli) and `bx-cli`, which creates the site, runs the database migrations and sets up the administrator:
 
 ```bash
-# Install New Site with DSN Creator, Installer and ContentBox modules
-install contentbox-installer
+# Install the CLI once
+box install contentbox-cli
 
-# This will install the ContentBox installer module ONLY!
-install contentbox-installer-module
-
-# Install New Site with ContentBox Modules but no DSN Creator and Installer, great for Containers
-install contentbox-site
-
-# Install ContentBox Modules Only into an existing ColdBox App
-install contentbox
+# Create a new site, run the migrations and set up ContentBox
+box contentbox install
+box contentbox setup
 ```
+
+You can also set ContentBox up with environment variables only, which is how Docker, Express and WAR installs work. On the first start ContentBox runs its migrations and then creates the administrator, the default site and the settings:
+
+| Variable | Purpose |
+| --- | --- |
+| `CONTENTBOX_AUTO_MIGRATE` | `true` runs the ContentBox migrations on startup (off by default) |
+| `CONTENTBOX_ADMIN_USERNAME`, `CONTENTBOX_ADMIN_EMAIL`, `CONTENTBOX_ADMIN_PASSWORD` | Required to set up. Setup is skipped once ContentBox is set up |
+| `CONTENTBOX_ADMIN_FIRSTNAME`, `CONTENTBOX_ADMIN_LASTNAME` | Optional administrator name |
+| `CONTENTBOX_SITE_NAME`, `CONTENTBOX_SITE_DOMAIN`, `CONTENTBOX_SITE_TAGLINE`, `CONTENTBOX_SITE_DESCRIPTION`, `CONTENTBOX_SITE_KEYWORDS`, `CONTENTBOX_SITE_EMAIL` | Optional site details |
+| `CONTENTBOX_MAIL_SERVER`, `CONTENTBOX_MAIL_USERNAME`, `CONTENTBOX_MAIL_PASSWORD`, `CONTENTBOX_MAIL_SMTP`, `CONTENTBOX_MAIL_TLS`, `CONTENTBOX_MAIL_SSL` | Optional mail settings |
 
 ## Collaboration
 

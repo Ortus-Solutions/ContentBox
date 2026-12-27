@@ -28,7 +28,8 @@ component {
 					table.index( [ "version"], "idx_version" );
 					table.index( [ "isActive"], "idx_activeContentVersion" );
 					table.index( [ "FK_contentID", "isActive"], "idx_contentVersions" );
-					table.index( [ "isActive"], "idx_content_isActive" );
+					// idx_content_isActive is created by the 2022_10_14 Slow-Admin-Search migration. It used to be created here too, on the same
+					// column as idx_activeContentVersion, and Oracle refuses a second index on the same column list (ORA-01408)
 				}
 			);
 	}

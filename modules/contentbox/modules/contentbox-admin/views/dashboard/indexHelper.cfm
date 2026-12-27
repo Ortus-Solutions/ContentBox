@@ -34,21 +34,5 @@ document.addEventListener( "DOMContentLoaded", () => {
 	// Select first dashboard tab
 	$( "##dashboardTabs a:first" ).tab( 'show' )
 } );
-<!--- If Admin, show Module Cleanups --->
-<cfif prc.oCurrentAuthor.hasPermission( "SYSTEM_TAB" )>
-function deleteInstaller(){
-	deleteModule( '#event.buildLink( prc.xehDeleteInstaller )#', "installerCheck" );
-}
-function deleteModule(link, id){
-	$.post( link, {}, function( data ){
-		if( data.ERROR ){
-			alert( data.MESSAGE );
-		} else {
-			$( "##" + id ).html( data.MESSAGE ).delay( 2000 ).fadeOut();
-		}
-	},
-	"JSON" );
-}
-</cfif>
 </script>
 </cfoutput>

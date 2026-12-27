@@ -282,34 +282,34 @@ component
     property
         name="numberOfEntries"
         formula="select count(*)
-				from cb_entry as entry, cb_content as content
+				from cb_entry entry, cb_content content
 				where entry.contentID=content.contentID
 					and content.FK_siteID = siteID";
 
     property
         name="numberOfPages"
         formula="select count(*)
-				from cb_page as page, cb_content as content
+				from cb_page page, cb_content content
 				where page.contentID=content.contentID
 					and content.FK_siteID = siteID";
 
     property
         name="numberOfContentStore"
         formula="select count(*)
-				from cb_contentStore as contentStore, cb_content as content
+				from cb_contentStore contentStore, cb_content content
 				where contentStore.contentID=content.contentID
 					and content.FK_siteID = siteID";
 
     property
         name="numberOfMenus"
         formula="select count(*)
-		from cb_menu as menu
+		from cb_menu menu
 		where menu.FK_siteID = siteID";
 
     property
         name="numberOfCategories"
         formula="select count(*)
-		from cb_category as category
+		from cb_category category
 		where category.FK_siteID = siteID";
     /**********************************************************************
      * **							PK + CONSTRAINTS + MEMENTO

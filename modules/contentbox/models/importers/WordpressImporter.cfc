@@ -25,7 +25,6 @@ component implements="contentbox.models.importers.ICBImporter" {
 
 	property name="htmlHelper" inject="HTMLHelper@coldbox";
 
-	property name="bCrypt" inject="BCrypt@BCrypt";
 
 	/**
 	 * Constructor
@@ -96,7 +95,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 				var props = {
 					email    : q.user_email[ x ],
 					username : q.user_login[ x ],
-					password : bcrypt.hashPassword( defaultPassword ),
+					password : BCryptHash( defaultPassword, 12 ),
 					isActive : 1,
 					role     : selectedRole,
 					firstName: listFirst( q.display_name[ x ], " " ),
