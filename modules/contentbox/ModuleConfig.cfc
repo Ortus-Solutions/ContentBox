@@ -144,7 +144,7 @@ component {
 	 *
 	 * Settings (environment variable or Java system property):
 	 * - CONTENTBOX_AUTO_MIGRATE : true to run the migrations on startup, default false
-	 * - DB_GRAMMAR              : The qb grammar, default AutoDiscover@qb. PostgreSQL needs a lowercase grammar
+	 * - DB_GRAMMAR              : The qb grammar, default AutoDiscover@qb, or the lowercase PostgreSQL grammar on PostgreSQL
 	 * - DB_SCHEMA               : Optional database schema
 	 */
 	private function autoMigrate(){
@@ -159,7 +159,7 @@ component {
 				migrationsDirectory : "/contentbox/migrations",
 				seedsDirectory      : "/contentbox/migrations/seeds",
 				properties          : {
-					defaultGrammar  : getSystemSetting( "DB_GRAMMAR", "AutoDiscover@qb" ),
+					defaultGrammar  : resolveMigrationGrammar(),
 					datasource      : "contentbox",
 					schema          : getSystemSetting( "DB_SCHEMA", "" ),
 					migrationsTable : "cfmigrations"
@@ -172,6 +172,20 @@ component {
 			log.info( "CONTENTBOX_AUTO_MIGRATE is on, running the ContentBox migrations" );
 			migrationService.runAllMigrations( "up" );
 		}
+	}
+
+	/**
+	 * The qb grammar of the app migrations: DB_GRAMMAR when it is set, the lowercase grammar on PostgreSQL
+	 * (see PostgresLowercaseGrammar), and the one qb discovers from the datasource on any other database.
+	 * TEMPORARY: the PostgreSQL branch goes away when qb ships the lowercase grammar.
+	 */
+	private string function resolveMigrationGrammar(){
+		var configured = getSystemSetting( "DB_GRAMMAR", "" );
+		if ( len( configured ) ) {
+			return configured;
+		}
+		cfdbinfo( type = "version", name = "local.dbInfo", datasource = "contentbox" );
+		return dbInfo.DATABASE_PRODUCTNAME == "PostgreSQL" ? "PostgresLowercaseGrammar@contentbox" : "AutoDiscover@qb";
 	}
 
 	/**
