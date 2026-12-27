@@ -26,7 +26,9 @@ if ( !user || !pass ) {
 	};
 
 	const browser = await chromium.launch();
-	const context = await browser.newContext( {
+	let context;
+	try {
+	context = await browser.newContext( {
 		recordVideo : { dir : out + "/video", size : { width : 1280, height : 800 } },
 		viewport    : { width : 1280, height : 800 }
 	} );
@@ -59,8 +61,11 @@ if ( !user || !pass ) {
 
 	check( "no JavaScript errors", errors.length === 0, errors.join( " ; " ) );
 
-	await context.close(); // flushes the video
-	await browser.close();
+	} finally {
+		// Closing the context flushes the video, also when a step failed
+		if ( context ) await context.close().catch( () => {} );
+		await browser.close().catch( () => {} );
+	}
 	process.exit( failures.length ? 1 : 0 );
 } )().catch( ( e ) => {
 	console.error( "FAIL", e.message );

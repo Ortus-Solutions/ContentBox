@@ -137,7 +137,9 @@ jobs:
           CONTENTBOX_BUILD_BRANCH: ${{ env.BRANCH }}
           CONTENTBOX_BUILD_PLATFORM: all
         run: |
-          # module, site and the BoxLang servlet WAR
+          # module, site and the complete application zip (the Docker images install it)
+          box task run build/Build.bx app
+          # the BoxLang servlet WAR
           box task run build/Build.bx war
           # Express for linux, macOS and Windows
           box task run build/Build.bx express
