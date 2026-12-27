@@ -84,12 +84,12 @@ component
 
 	property
 		name="numberOfPermissions"
-		formula="select count(*) from cb_groupPermissions as groupPermissions
+		formula="select count(*) from cb_groupPermissions groupPermissions
 						 where groupPermissions.FK_permissionGroupID = permissionGroupID";
 
 	property
 		name="numberOfAuthors"
-		formula="select count(*) from cb_authorPermissionGroups as pg where pg.FK_permissionGroupID = permissionGroupID";
+		formula="select count(*) from cb_authorPermissionGroups pg where pg.FK_permissionGroupID = permissionGroupID";
 
 	/**********************************************************************
 	 * **							NON PERSISTED PROPERTIES

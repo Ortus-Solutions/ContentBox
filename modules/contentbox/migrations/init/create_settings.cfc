@@ -10,7 +10,8 @@ component {
 					table.boolean( "isDeleted" ).default( false );
 
 					table.string( "name" );
-					table.longText( "value" );
+					// Nullable: Oracle stores an empty string as NULL, and many settings are empty by default
+					table.longText( "value" ).nullable();
 					table.boolean( "isCore" ).default( false );
 
 					table.string( "FK_siteID", 36 ).nullable();

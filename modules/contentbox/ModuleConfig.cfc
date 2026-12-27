@@ -176,8 +176,9 @@ component {
 
 	/**
 	 * The qb grammar of the app migrations: DB_GRAMMAR when it is set, the lowercase grammar on PostgreSQL
-	 * (see PostgresLowercaseGrammar), and the one qb discovers from the datasource on any other database.
-	 * TEMPORARY: the PostgreSQL branch goes away when qb ships the lowercase grammar.
+	 * (see PostgresLowercaseGrammar), an Oracle grammar that skips ON DELETE NO ACTION, and the one qb discovers from the datasource on any other database.
+	 * TEMPORARY: the PostgreSQL branch goes away when qb ships the lowercase grammar, the Oracle one when qb fixes
+	 * its foreign keys (see OracleNoActionGrammar).
 	 */
 	private string function resolveMigrationGrammar(){
 		var configured = getSystemSetting( "DB_GRAMMAR", "" );
@@ -185,7 +186,14 @@ component {
 			return configured;
 		}
 		cfdbinfo( type = "version", name = "local.dbInfo", datasource = "contentbox" );
-		return dbInfo.DATABASE_PRODUCTNAME == "PostgreSQL" ? "PostgresLowercaseGrammar@contentbox" : "AutoDiscover@qb";
+		switch ( dbInfo.DATABASE_PRODUCTNAME ) {
+			case "PostgreSQL":
+				return "PostgresLowercaseGrammar@contentbox";
+			case "Oracle":
+				return "OracleNoActionGrammar@contentbox";
+			default:
+				return "AutoDiscover@qb";
+		}
 	}
 
 	/**

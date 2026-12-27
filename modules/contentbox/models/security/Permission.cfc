@@ -50,16 +50,16 @@ component
 
 	property
 		name="numberOfPermissionGroups"
-		formula="select count(*) from cb_groupPermissions as gp where gp.FK_permissionID=permissionID";
+		formula="select count(*) from cb_groupPermissions gp where gp.FK_permissionID=permissionID";
 
 	property
 		name="numberOfRoles"
-		formula="select count(*) from cb_rolePermissions as rolePermissions
+		formula="select count(*) from cb_rolePermissions rolePermissions
 						where rolePermissions.FK_permissionID=permissionID";
 
 	property
 		name="numberOfGroups"
-		formula="select count(*) from cb_groupPermissions as groupPermissions
+		formula="select count(*) from cb_groupPermissions groupPermissions
 						where groupPermissions.FK_permissionID=permissionID";
 	/**********************************************************************
 	 * **							PK + CONSTRAINTS + MEMENTO
