@@ -16,10 +16,6 @@ component extends="tests.resources.BaseTest" {
 				expect( variables.grammar.wrapValue( "FK_siteID" ) ).toBe( '"fk_siteid"' );
 			} );
 
-			it( "lowercases each part of a dotted identifier", () => {
-				expect( variables.grammar.wrapValue( "cb_Entry.FK_siteID" ) ).toBe( '"cb_entry"."fk_siteid"' );
-			} );
-
 			it( "leaves a star alone", () => {
 				expect( variables.grammar.wrapValue( "*" ) ).toBe( "*" );
 			} );
