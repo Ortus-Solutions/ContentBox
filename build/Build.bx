@@ -6,7 +6,7 @@
  *
  *   CONTENTBOX_BUILD_VERSION=7.0.0 CONTENTBOX_BUILD_NUMBER=12 CONTENTBOX_BUILD_BRANCH=master box task run build/Build.bx module
  *
- * Targets: module, site, app, war, express, checksums, latest, all. Every target also accepts `version`, `buildNumber` and `branch` arguments
+ * Targets: module, site, app, war, express, docs, checksums, latest, all. Every target also accepts `version`, `buildNumber` and `branch` arguments
  * when it is called from another BoxLang class. CONTENTBOX_BUILD_VERSION is required, the build number defaults to 0
  * and the branch to development.
  * On the `development` branch the artifacts are named as a snapshot, on any other branch they carry the build number.
@@ -65,7 +65,8 @@ class {
 		war( ctx.version, ctx.buildNumber, ctx.branch );
 		// Express for every platform
 		express( ctx.version, ctx.buildNumber, ctx.branch, "all" );
-		checksums( ctx.version );
+		docs( ctx.version, ctx.buildNumber, ctx.branch );
+		checksums( ctx.version, ctx.branch );
 		latest( ctx.version, ctx.buildNumber, ctx.branch );
 	}
 
@@ -272,6 +273,53 @@ class {
 	}
 
 	/**
+	 * Build the API docs with the DocBox CLI (the bx-docbox BoxLang module) in build/build-contentbox/apidocs,
+	 * and zip them to artifacts/contentbox/{version}/contentbox-apidocs-{version}.zip.
+	 * The dependencies of the root and of modules/contentbox must be installed.
+	 * When tests/results/contentbox-swagger.json exists, it is published with the docs.
+	 */
+	function docs( string version = "", string buildNumber = "", string branch = "" ){
+		var ctx    = context( arguments.version, arguments.buildNumber, arguments.branch );
+		var output = ctx.buildDir & "/apidocs";
+		freshDir( output );
+
+		// Classes are only documented when everything they extend or implement can be found
+		var config = ctx.buildDir & "/docbox-boxlang.json";
+		fileWrite( config, jsonSerialize( { "mappings" : classMappings( ctx.root ) } ), "utf-8" );
+
+		var log = runProcess( [
+			"boxlang",
+			"--bx-config",
+			config,
+			"module:docbox",
+			"--source=" & ctx.root & "/modules/contentbox",
+			"--mapping=contentbox",
+			"--excludes=contentbox-deps",
+			"--project-title=ContentBox Modular CMS " & ctx.version,
+			"--output-dir=" & output
+		] );
+		// DocBox exits with 0 when it fails, or when it skips a class it cannot read
+		if ( log.contains( "ERROR: " ) || log.contains( "has errors" ) || !fileExists( output & "/index.html" ) ) {
+			throw( type = "Build.DocsFailed", message = "DocBox could not document every class", detail = log );
+		}
+
+		var swagger = ctx.root & "/tests/results/contentbox-swagger.json";
+		if ( fileExists( swagger ) ) {
+			var json = fileRead( swagger, "utf-8" ).replace( "@version.number@", ctx.version, "all" );
+			fileWrite( output & "/contentbox-swagger.json", json, "utf-8" );
+			fileWrite( ctx.exports & "/contentbox-swagger-#ctx.tag#.json", json, "utf-8" );
+			fileCopy( ctx.root & "/build/resources/apidoc.html", output & "/apidoc.html" );
+		} else {
+			print.line( "No tests/results/contentbox-swagger.json, skipping the REST API docs" ).toConsole();
+		}
+
+		var zip = ctx.exports & "/contentbox-apidocs-#ctx.tag#.zip";
+		zipDirectory( output, zip );
+		print.line( "Built " & zip ).toConsole();
+		return zip;
+	}
+
+	/**
 	 * Publish the "latest" channel at the root of artifacts/contentbox, like BoxLang does:
 	 * every archive of this build is copied as contentbox-latest.zip, contentbox-site-latest.zip, contentbox-app-latest.zip,
 	 * contentbox-latest.war and contentbox-express-latest-{platform}.* (snapshot instead of latest on the development branch),
@@ -300,8 +348,8 @@ class {
 	/**
 	 * Write an .md5 and a .sha512 file next to every zip, war and bundle in the exports folder
 	 */
-	function checksums( string version = "" ){
-		var ctx = context( arguments.version, "", "" );
+	function checksums( string version = "", string branch = "" ){
+		var ctx = context( arguments.version, "", arguments.branch );
 		directoryList( ctx.exports, false, "path" )
 			.filter( ( f ) => reFindNoCase( "\.(zip|war|tar\.gz)$", f ) )
 			.each( ( f ) => {
@@ -387,6 +435,31 @@ class {
 			fileWrite( marker, wanted );
 		}
 		return home;
+	}
+
+	/**
+	 * The mappings ContentBox classes are resolved with: ColdBox, ContentBox, its admin and every installed dependency
+	 */
+	private struct function classMappings( required string root ){
+		var modules  = arguments.root & "/modules/contentbox/modules";
+		var mappings = {
+			"/coldbox"    : arguments.root & "/lib/coldbox",
+			"/contentbox" : arguments.root & "/modules/contentbox",
+			"/cbadmin"    : modules & "/contentbox-admin"
+		};
+		var folders = ( parent ) => directoryExists( parent )
+			? directoryList( parent, false, "path" ).filter( ( path ) => directoryExists( path ) )
+			: [];
+		// The top level dependencies win over the copies nested in another dependency
+		var dependencies = folders( modules & "/contentbox-deps/modules" );
+		var nested       = dependencies.reduce( ( all, path ) => all.append( folders( path & "/modules" ), true ), [] );
+		dependencies.append( nested, true ).each( ( path ) => {
+			var name = "/" & getFileFromPath( path );
+			if ( !mappings.keyExists( name ) ) {
+				mappings[ name ] = path;
+			}
+		} );
+		return mappings;
 	}
 
 	/**
