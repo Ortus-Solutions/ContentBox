@@ -116,7 +116,7 @@ jobs:
       - name: Prepare Swagger Docs
         run: |
           mkdir -p tests/results
-          RESULTS="tests/results/contentbox-test-results-boxlang-cfml@1-coldbox^8-experimental-true/contentbox-swagger.json"
+          RESULTS="tests/results/contentbox-test-results-boxlang-cfml@1-coldbox^8-experimental-false/contentbox-swagger.json"
           if test -f "$RESULTS"; then
             cp -v "$RESULTS" tests/results/
           elif [ "$SNAPSHOT" == "false" ]; then

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+-   The REST API (swagger) docs are published again with the API docs: the release workflow looked for them in the wrong test results folder
 -   [CONTENTBOX-1602](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1602) - PostgreSQL: `DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli` (the grammar ships with contentbox-cli, and `contentbox install` writes it) so the migrations create lowercase names the ORM can find. The migrations now stop with a clear message on PostgreSQL when no lowercase grammar is set, instead of silently creating mixed-case names
 -   [CONTENTBOX-1603](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1603) - The admin subscribers page no longer fails on PostgreSQL: the comment subscription grouping selects the content key and title only and loads the content entities separately
 
