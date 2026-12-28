@@ -1,7 +1,7 @@
 {
     "name":"ContentBox Modular CMS Site",
     "version":"@version.number@+@build.number@",
-    "location":"https://downloads.ortussolutions.com/ortussolutions/contentbox/@version.number@/contentbox-site-@version.number@.zip",
+    "location":"https://downloads.ortussolutions.com/ortussolutions/contentbox/@artifact.tag@/contentbox-site-@artifact.tag@.zip",
     "author":"Ortus Solutions <info@ortussolutions.com>",
     "slug":"contentbox-site",
     "shortDescription":"A ColdBox site configured and deployed with ContentBox CMS",
