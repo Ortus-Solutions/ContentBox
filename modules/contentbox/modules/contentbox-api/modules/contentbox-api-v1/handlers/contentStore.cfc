@@ -22,6 +22,7 @@ component extends="baseContentHandler" {
 	 *
 	 * @tags      ContentStore
 	 * @responses contentbox/apidocs/contentStore/index/responses.json
+	 * @security  none
 	 */
 	function index( event, rc, prc ) {
 		// Paging + Mementifier
@@ -85,6 +86,7 @@ component extends="baseContentHandler" {
 	 *
 	 * @tags      ContentStore
 	 * @responses contentbox/apidocs/contentStore/show/responses.json
+	 * @security  none
 	 */
 	function show( event, rc, prc ) {
 		param rc.includes = arrayToList(

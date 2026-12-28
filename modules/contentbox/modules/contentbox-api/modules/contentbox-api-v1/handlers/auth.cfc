@@ -11,6 +11,7 @@ component extends="baseHandler" {
 	 * @tags        Authentication
 	 * @requestBody contentbox/apidocs/auth/login/requestBody.json
 	 * @responses   contentbox/apidocs/auth/login/responses.json
+	 * @security  none
 	 */
 	function login( event, rc, prc ) {
 		param rc.username = "";

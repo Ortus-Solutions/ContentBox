@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+-   The REST API spec marks login and the public reads of entries, pages and content store items as needing no authentication, and its server is a `{siteUrl}` placeholder instead of `127.0.0.1:8589`
 -   API docs are built by `box task run build/Build.bx docs` with the DocBox CLI (`bx-docbox`), replacing `build/BuildDocs.cfc` and `commandbox-docbox`. Snapshot docs publish to `contentbox/<version>-snapshot`
 
 ### Fixed

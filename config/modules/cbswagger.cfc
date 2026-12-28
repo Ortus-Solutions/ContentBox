@@ -48,8 +48,9 @@ component {
 			// https://github.com/OAI/OpenAPI-Specification/blob/master/versions/3.0.0.md#serverObject
 			"servers": [
 				{
-					"url"        : "http://127.0.0.1:8589",
-					"description": "Development Server"
+					"url"        : "{siteUrl}",
+					"description": "Your ContentBox site",
+					"variables"  : { "siteUrl" : { "default" : "https://your-site.com" } }
 				}
 			],
 			// An element to hold various schemas for the specification.
