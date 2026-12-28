@@ -145,6 +145,8 @@ jobs:
           box task run build/Build.bx express
           # md5 and sha512 for every artifact
           box task run build/Build.bx checksums
+          # the root channel: contentbox-latest.zip or contentbox-snapshot.zip and version-latest or version-snapshot.properties
+          box task run build/Build.bx latest
           cat build/build-contentbox/module/box.json
 
       - name: List Variants

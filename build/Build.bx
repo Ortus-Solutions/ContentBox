@@ -6,12 +6,13 @@
  *
  *   CONTENTBOX_BUILD_VERSION=7.0.0 CONTENTBOX_BUILD_NUMBER=12 CONTENTBOX_BUILD_BRANCH=master box task run build/Build.bx module
  *
- * Targets: module, site, war, express, checksums, all. Every target also accepts `version`, `buildNumber` and `branch` arguments
+ * Targets: module, site, app, war, express, checksums, latest, all. Every target also accepts `version`, `buildNumber` and `branch` arguments
  * when it is called from another BoxLang class. CONTENTBOX_BUILD_VERSION is required, the build number defaults to 0
  * and the branch to development.
  * On the `development` branch the artifacts are named as a snapshot, on any other branch they carry the build number.
  *
- * Artifacts are written to artifacts/contentbox/{version}/
+ * Artifacts are written to artifacts/contentbox/{version}/ (artifacts/contentbox/{version}-snapshot/ on development),
+ * and `latest` copies them to the root of artifacts/contentbox/ as -latest or -snapshot with a version-latest.properties file.
  */
 class {
 
@@ -65,6 +66,7 @@ class {
 		// Express for every platform
 		express( ctx.version, ctx.buildNumber, ctx.branch, "all" );
 		checksums( ctx.version );
+		latest( ctx.version, ctx.buildNumber, ctx.branch );
 	}
 
 	/**
@@ -84,7 +86,7 @@ class {
 		fileCopy( ctx.root & "/readme.md", dir & "/readme.md" );
 		stamp( dir, ctx );
 
-		var zip = ctx.exports & "/contentbox-#ctx.version#.zip";
+		var zip = ctx.exports & "/contentbox-#ctx.tag#.zip";
 		zipDirectory( dir, zip );
 		fileCopy( dir & "/box.json", ctx.exports & "/box.json" );
 		print.line( "Built " & zip ).toConsole();
@@ -141,7 +143,7 @@ class {
 		}
 		stamp( dir, ctx );
 
-		var zip = ctx.exports & "/contentbox-site-#ctx.version#.zip";
+		var zip = ctx.exports & "/contentbox-site-#ctx.tag#.zip";
 		zipDirectory( dir, zip );
 		fileCopy( dir & "/box.json", ctx.exports & "/box-site.json" );
 		print.line( "Built " & zip ).toConsole();
@@ -162,7 +164,7 @@ class {
 
 		assembleApp( ctx, dir );
 
-		var zip = ctx.exports & "/contentbox-app-#ctx.version#.zip";
+		var zip = ctx.exports & "/contentbox-app-#ctx.tag#.zip";
 		zipDirectory( dir, zip );
 		print.line( "Built " & zip ).toConsole();
 		return zip;
@@ -197,7 +199,7 @@ class {
 		// The servlet uses WEB-INF/boxlang as its BoxLang home
 		copyTree( homeDir( ctx ), dir & "/WEB-INF/boxlang", [] );
 
-		var war = ctx.exports & "/contentbox-#ctx.version#.war";
+		var war = ctx.exports & "/contentbox-#ctx.tag#.war";
 		zipDirectory( dir, war );
 		print.line( "Built " & war ).toConsole();
 		return war;
@@ -254,7 +256,7 @@ class {
 			makeExecutable( dir & "/start.sh" );
 		}
 
-		var artifact = ctx.exports & "/contentbox-express-#ctx.version#-#arguments.platform#.#jdk.ext#";
+		var artifact = ctx.exports & "/contentbox-express-#ctx.tag#-#arguments.platform#.#jdk.ext#";
 		if ( fileExists( artifact ) ) {
 			fileDelete( artifact );
 		}
@@ -266,6 +268,32 @@ class {
 		directoryDelete( jdkTemp, true );
 		print.line( "Built " & artifact ).toConsole();
 		return artifact;
+	}
+
+	/**
+	 * Publish the "latest" channel at the root of artifacts/contentbox, like BoxLang does:
+	 * every archive of this build is copied as contentbox-latest.zip, contentbox-site-latest.zip, contentbox-app-latest.zip,
+	 * contentbox-latest.war and contentbox-express-latest-{platform}.* (snapshot instead of latest on the development branch),
+	 * with the checksums, plus version-latest.properties or version-snapshot.properties.
+	 * Run it after `checksums`.
+	 */
+	function latest( string version = "", string buildNumber = "", string branch = "" ){
+		var ctx     = context( arguments.version, arguments.buildNumber, arguments.branch );
+		var channel = ctx.snapshot ? "snapshot" : "latest";
+		var root    = ctx.root & "/artifacts/contentbox";
+		directoryList( ctx.exports, false, "path" )
+			.filter( ( f ) => reFindNoCase( "\.(zip|war|tar\.gz)(\.md5|\.sha512)?$", f ) )
+			.each( ( f ) => {
+				var target = root & "/" & getFileFromPath( f ).replace( "-" & ctx.tag, "-" & channel );
+				fileCopy( f, target );
+				print.line( "Published " & getFileFromPath( target ) ).toConsole();
+			} );
+		var props = "version=#ctx.version##ctx.snapshot ? '-snapshot' : ''#+#ctx.buildNumber#" & char( 10 )
+			& "buildDate=#dateTimeFormat( now(), 'yyyy-MM-dd HH:mm:ss' )#" & char( 10 )
+			& "buildNumber=#ctx.buildNumber#" & char( 10 )
+			& "channel=#channel#" & char( 10 );
+		fileWrite( root & "/version-#channel#.properties", props );
+		print.line( "Published version-#channel#.properties" ).toConsole();
 	}
 
 	/**
@@ -301,8 +329,11 @@ class {
 		if ( !len( ctx.version ) ) {
 			throw( type = "Build.MissingVersion", message = "Pass version=x.y.z or set CONTENTBOX_BUILD_VERSION" );
 		}
+		// Development builds are snapshots, in their own folder (7.0.0-snapshot) so a release is never overwritten
+		ctx[ "snapshot" ] = ctx.branch == "development";
+		ctx[ "tag" ]      = ctx.snapshot ? ctx.version & "-snapshot" : ctx.version;
 		ctx[ "buildDir" ] = ctx.root & "/build/build-contentbox";
-		ctx[ "exports" ]  = ctx.root & "/artifacts/contentbox/" & ctx.version;
+		ctx[ "exports" ]  = ctx.root & "/artifacts/contentbox/" & ctx.tag;
 		ctx[ "label" ]    = "contentbox-#ctx.version#+#ctx.buildNumber#-#dateTimeFormat( now(), 'yyyyMMdd' )##dateTimeFormat( now(), 'HHmmss' )#";
 		if ( !directoryExists( ctx.exports ) ) {
 			directoryCreate( ctx.exports, true );
@@ -544,12 +575,13 @@ class {
 	 * Replace the version tokens in every text file of a directory
 	 */
 	private function stamp( required string dir, required struct ctx ){
-		var isSnapshot = ctx.branch == "development";
+		var isSnapshot = ctx.snapshot;
 		directoryList( arguments.dir, true, "array" )
 			.filter( ( f ) => !directoryExists( f ) && variables.TEXT_EXTENSIONS.contains( lCase( listLast( f, "." ) ) ) )
 			.each( ( f ) => {
 				var content  = fileRead( f, "utf-8" );
 				var original = content;
+				content = content.replace( "@artifact.tag@", ctx.tag, "all" );
 				content = content.replace( "@version.number@", ctx.version, "all" );
 				content = isSnapshot ? content.replace( "+@build.number@", "-snapshot", "all" ) : content.replace( "@build.number@", ctx.buildNumber, "all" );
 				if ( content != original ) {

@@ -1,7 +1,7 @@
 {
     "name":"ContentBox Modular CMS - Module",
     "version":"@version.number@+@build.number@",
-    "location":"https://downloads.ortussolutions.com/ortussolutions/contentbox/@version.number@/contentbox-@version.number@.zip",
+    "location":"https://downloads.ortussolutions.com/ortussolutions/contentbox/@artifact.tag@/contentbox-@artifact.tag@.zip",
     "author":"Ortus Solutions <info@ortussolutions.com>",
     "slug":"contentbox",
     "type":"modules",
