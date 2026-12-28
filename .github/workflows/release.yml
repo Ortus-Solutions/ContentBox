@@ -53,11 +53,11 @@ jobs:
         with:
           with-commandbox: true
           forgeboxAPIKey: ${{ secrets.FORGEBOX_API_TOKEN }}
+          modules: bx-docbox
 
       - name: Install Dependencies
         run: |
           box install --production
-          box install commandbox-docbox
           cd modules/contentbox && box install --production
 
       - name:  Install Node 25
@@ -112,16 +112,19 @@ jobs:
         run: |
           box server start serverConfigFile="server-boxlang-cfml@1.json" openBrowser=false saveSettings=false
 
-      - name: Build API Docs
+      # The REST API docs: from the test results, or from the docs server on a release
+      - name: Prepare Swagger Docs
         run: |
-          # Normalize swagger doc results if they exist
-          if test -f tests/results/contentbox-test-results-boxlang-cfml@1-coldbox^8-experimental-true/contentbox-swagger.json; then
-            cp -v tests/results/contentbox-test-results-boxlang-cfml@1-coldbox^8-experimental-true/contentbox-swagger.json tests/results/
+          mkdir -p tests/results
+          RESULTS="tests/results/contentbox-test-results-boxlang-cfml@1-coldbox^8-experimental-true/contentbox-swagger.json"
+          if test -f "$RESULTS"; then
+            cp -v "$RESULTS" tests/results/
+          elif [ "$SNAPSHOT" == "false" ]; then
+            curl -sSf "http://127.0.0.1:8589/index.cfm/cbswagger?debugmode=false&debugpassword=cb" -o tests/results/contentbox-swagger.json \
+              || echo "::warning::No swagger docs from the docs server"
           else
-            echo "File tests/results/contentbox-test-results-boxlang-cfml@1-coldbox^8-experimental-true/contentbox-swagger.json does not exist"
+            echo "::warning::$RESULTS does not exist"
           fi
-          # Run Docs Build
-          box run-script build:apiDocs
 
       - name: Update changelog [unreleased] with latest version
         uses: thomaseizinger/keep-a-changelog-new-release@3.1.0
@@ -143,6 +146,8 @@ jobs:
           box task run build/Build.bx war
           # Express for linux, macOS and Windows
           box task run build/Build.bx express
+          # API docs with DocBox
+          box task run build/Build.bx docs
           # md5 and sha512 for every artifact
           box task run build/Build.bx checksums
           # the root channel: contentbox-latest.zip or contentbox-snapshot.zip and version-latest or version-snapshot.properties
@@ -189,6 +194,15 @@ jobs:
           SOURCE_DIR: "artifacts"
           DEST_DIR: "ortussolutions"
 
+      # Snapshots get their own folder, so they never overwrite the docs of a release
+      - name: API Docs Folder
+        run: |
+          if [ "$BRANCH" == "development" ]; then
+            echo "DOCS_FOLDER=${VERSION}-snapshot" >> $GITHUB_ENV
+          else
+            echo "DOCS_FOLDER=${VERSION}" >> $GITHUB_ENV
+          fi
+
       - name: Upload API Docs to S3
         uses: jakejarvis/s3-sync-action@master
         with:
@@ -198,7 +212,7 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_ACCESS_SECRET }}
           SOURCE_DIR: "build/build-contentbox/apidocs"
-          DEST_DIR: "contentbox/${{ env.VERSION }}"
+          DEST_DIR: "contentbox/${{ env.DOCS_FOLDER }}"
 
       - name: Publish
         run: |

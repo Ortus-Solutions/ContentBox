@@ -22,11 +22,16 @@ jobs:
       - uses: ortus-boxlang/setup-boxlang@main
         with:
           with-commandbox: true
+          modules: bx-docbox
 
       - name: Install Dependencies
         run: |
           box install --production
           cd modules/contentbox && box install --production
+
+      # A class DocBox cannot read fails here, not at release time
+      - name: Build the API docs
+        run: CONTENTBOX_BUILD_VERSION="$(jq -r .version box.json)" box task run build/Build.bx docs
 
       - uses: actions/setup-node@v6
         with:

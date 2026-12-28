@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+-   API docs are built by `box task run build/Build.bx docs` with the DocBox CLI (`bx-docbox`), replacing `build/BuildDocs.cfc` and `commandbox-docbox`. Snapshot docs publish to `contentbox/<version>-snapshot`
+
 ### Fixed
 
 -   [CONTENTBOX-1602](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1602) - PostgreSQL: `DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli` (the grammar ships with contentbox-cli, and `contentbox install` writes it) so the migrations create lowercase names the ORM can find. The migrations now stop with a clear message on PostgreSQL when no lowercase grammar is set, instead of silently creating mixed-case names
