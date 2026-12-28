@@ -55,11 +55,6 @@ component
 	property name="i18n" inject="provider:i18n@cbi18n" persistent="false";
 
 	property
-		name="JSONPrettyPrint"
-		inject="provider:JSONPrettyPrint@JSONPrettyPrint"
-		persistent="false";
-
-	property
 		name="settingService"
 		inject="provider:settingService@contentbox"
 		persistent="false";
