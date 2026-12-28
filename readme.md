@@ -28,7 +28,7 @@ Holy Ghost which is given unto us. ." Romans 5:5
 
 # Welcome to ContentBox
 
-ContentBox is FREE Professional Open Source modular content management engine based on the popular [ColdBox](https://www.coldbox.org) MVC framework.
+ContentBox is FREE Professional Open Source modular content management engine based on the popular [ColdBox](https://www.coldbox.org) MVC framework. ContentBox 7 runs on [BoxLang](https://boxlang.io).
 
 ## License
 
@@ -65,14 +65,29 @@ And constructed with the following guidelines:
 
 ## System Requirements
 
-* BoxLang 1.18+ with the `bx-orm` 2 module (Hibernate 7). CFML code runs via `bx-compat-cfml`.
+* BoxLang 1.20+ with the `bx-orm` 2 module (Hibernate 7), on Java 21. CFML code runs via `bx-compat-cfml`.
 * Adobe ColdFusion and Lucee are no longer supported because they do not support Hibernate 7.
+* A database: SQLite, MySQL 8+, PostgreSQL 13+ or Microsoft SQL Server 2019+. Oracle builds its schema but is not release ready in 7.0.0.
 
 # ContentBox Installation
 
 You can follow in-depth installation instructions here: https://contentbox.ortusbooks.com/getting-started/installation
 
-ContentBox 7 has no web installer. Install with the [ContentBox CLI](https://github.com/Ortus-Solutions/contentbox-cli) and `bx-cli`, which creates the site, runs the database migrations and sets up the administrator:
+ContentBox 7 has no web installer. Pick the way that fits you:
+
+| I want to... | Use |
+| --- | --- |
+| Install and develop with the CLI | The [ContentBox CLI](https://github.com/Ortus-Solutions/contentbox-cli), below |
+| Try it from a folder, no install | **Express**: ContentBox, the BoxLang MiniServer and a Java 21 runtime in one download |
+| Run it in a container | **Docker**: [`ortussolutions/contentbox`](https://hub.docker.com/r/ortussolutions/contentbox) (MiniServer) and its `-commandbox` tags |
+| Deploy to a servlet container | **WAR**: the BoxLang servlet, tested on Tomcat 10.1 |
+| Run it on my own BoxLang server | **Application zip**: `contentbox-app-<version>.zip` |
+
+Express, the WAR and the application zip are on `https://downloads.ortussolutions.com/ortussolutions/contentbox/`. Use `contentbox-latest.war`, `contentbox-app-latest.zip` or `contentbox-express-latest-<platform>` for the latest release, or the same names with `snapshot` for the build of the `development` branch. Each file has a `.sha512` next to it. All the names are in the [Downloads](https://contentbox.ortusbooks.com/getting-started/installation/downloads) page.
+
+## With the ContentBox CLI
+
+It installs with `bx-cli`, creates the site, runs the database migrations and sets up the administrator:
 
 ```bash
 # Install the CLI once
@@ -83,7 +98,9 @@ box contentbox install
 box contentbox setup
 ```
 
-You can also set ContentBox up with environment variables only, which is how Docker, Express and WAR installs work. On the first start ContentBox runs its migrations and then creates the administrator, the default site and the settings:
+## With environment variables only
+
+This is how Docker, Express and WAR installs work. On the first start ContentBox runs its migrations and then creates the administrator, the default site and the settings:
 
 | Variable | Purpose |
 | --- | --- |
