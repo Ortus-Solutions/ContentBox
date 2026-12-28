@@ -1,4 +1,4 @@
-# Builds the Express bundles and the WAR from this source, starts them and runs the browser smoke test (tests/e2e/smoke.js).
+# Builds the Express bundles and the WAR from this source, starts them and runs the browser smoke test (tests/e2e/SmokeSpec.bx).
 # Every package is started twice on the same data: the first start builds the database, the second proves it survives.
 name: Package Smoke Tests
 
@@ -97,22 +97,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-
       - uses: actions/download-artifact@v8
         with:
           name: package-express-${{ matrix.platform }}
           path: package
 
-      - name: Install Playwright
+      - uses: ortus-boxlang/setup-boxlang@main
+        with:
+          modules: bx-playwright
+          with-commandbox: true
+
+      - name: Install Chromium
         run: |
-          mkdir -p "$RUNNER_TEMP/pw" && cp tests/e2e/smoke.js "$RUNNER_TEMP/pw/"
-          cd "$RUNNER_TEMP/pw"
-          npm init -y > /dev/null
-          npm install playwright
-          npx playwright install --with-deps chromium
+          BOXLANG="$(command -v boxlang || command -v boxlang.bat)"
+          "$BOXLANG" module:bxplaywright install chromium --with-deps
 
       - name: Start, test, restart, test
         run: |
@@ -126,6 +124,7 @@ jobs:
           cd contentbox-express
 
           export CB_USER=admin
+          export CB_EMAIL=ci@example.com
           export CB_PASS="Cb1-$(openssl rand -hex 10)"
 
           start() {
@@ -159,10 +158,10 @@ jobs:
           }
 
           smoke() {
-            (cd "$RUNNER_TEMP/pw" && BASE=http://127.0.0.1:8589 OUT="$OUT/$1" node smoke.js)
+            BASE=http://127.0.0.1:8589 bash "$GITHUB_WORKSPACE/tests/e2e/smoke.sh" "$OUT/$1"
           }
 
-          CONTENTBOX_ADMIN_USERNAME="$CB_USER" CONTENTBOX_ADMIN_EMAIL=ci@example.com CONTENTBOX_ADMIN_PASSWORD="$CB_PASS" start first
+          CONTENTBOX_ADMIN_USERNAME="$CB_USER" CONTENTBOX_ADMIN_EMAIL="$CB_EMAIL" CONTENTBOX_ADMIN_PASSWORD="$CB_PASS" start first
           smoke first
           stop
           # no administrator settings: the database from the first start must be there
@@ -188,33 +187,32 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-
       - uses: actions/download-artifact@v8
         with:
           name: package-war
           path: package
 
-      - name: Install Playwright
+      - uses: ortus-boxlang/setup-boxlang@main
+        with:
+          modules: bx-playwright
+          with-commandbox: true
+
+      - name: Install Chromium
         run: |
-          mkdir -p "$RUNNER_TEMP/pw" && cp tests/e2e/smoke.js "$RUNNER_TEMP/pw/"
-          cd "$RUNNER_TEMP/pw"
-          npm init -y > /dev/null
-          npm install playwright
-          npx playwright install --with-deps chromium
+          BOXLANG="$(command -v boxlang || command -v boxlang.bat)"
+          "$BOXLANG" module:bxplaywright install chromium --with-deps
 
       - name: Start, test, restart, test
         run: |
           OUT="$GITHUB_WORKSPACE/smoke-out"
           mkdir -p "$OUT" data && chmod 0777 data
           export CB_USER=admin
+          export CB_EMAIL=ci@example.com
           export CB_PASS="Cb1-$(openssl rand -hex 10)"
           WAR="$(find "$PWD/package" -name '*.war' | head -1)"
 
           ARGS=(--network host -v "$WAR:/usr/local/tomcat/webapps/ROOT.war" -e CONTENTBOX_AUTO_MIGRATE=true
-            -e CONTENTBOX_ADMIN_USERNAME="$CB_USER" -e CONTENTBOX_ADMIN_EMAIL=ci@example.com -e CONTENTBOX_ADMIN_PASSWORD="$CB_PASS")
+            -e CONTENTBOX_ADMIN_USERNAME="$CB_USER" -e CONTENTBOX_ADMIN_EMAIL="$CB_EMAIL" -e CONTENTBOX_ADMIN_PASSWORD="$CB_PASS")
           if [[ "${{ matrix.database }}" == "postgresql" ]]; then
             DBPASS="$(openssl rand -hex 10)"
             docker run -d --name db --network host -e POSTGRES_PASSWORD="$DBPASS" -e POSTGRES_DB=contentbox postgres:16
@@ -237,7 +235,7 @@ jobs:
             return 1
           }
           smoke() {
-            (cd "$RUNNER_TEMP/pw" && BASE=http://127.0.0.1:8080 OUT="$OUT/$1" node smoke.js)
+            BASE=http://127.0.0.1:8080 bash "$GITHUB_WORKSPACE/tests/e2e/smoke.sh" "$OUT/$1"
           }
 
           wait_for first
