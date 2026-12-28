@@ -452,13 +452,12 @@ component extends="baseHandler" {
 			return;
 		}
 
-		// Prettify content if json
+		// Prettify content if json. Parse and re-serialize: jsonPrettify() drops null values
 		if ( isJSON( rc.content ) ) {
-			rc.content = getInstance( "JSONPrettyPrint@JSONPrettyPrint" ).formatJson(
-					json            = rc.content,
-					lineEnding      = chr( 10 ),
-					spaceAfterColon = true
-				);
+			var jsonContent = jsonDeserialize( rc.content );
+			if ( !isNull( jsonContent ) && ( isStruct( jsonContent ) || isArray( jsonContent ) ) ) {
+				rc.content = jsonSerialize( data = jsonContent, pretty = true );
+			}
 		}
 
 		// Register a new content in the page, versionized!

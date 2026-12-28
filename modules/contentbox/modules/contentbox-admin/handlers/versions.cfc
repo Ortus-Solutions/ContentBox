@@ -9,8 +9,6 @@ component extends="baseHandler" {
 
 	property name="authorService" inject="authorService@contentbox";
 
-	property name="JSONPrettyPrint" inject="JSONPrettyPrint@JSONPrettyPrint";
-
 	/**
 	 * Versions History Index
 	 */

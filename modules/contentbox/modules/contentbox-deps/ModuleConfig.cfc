@@ -24,7 +24,6 @@ component {
 		"cbfeeds",
 		"cbmessagebox",
 		"cbmarkdown",
-		"jsonprettyprint",
 		"cbfs"
 	];
 
