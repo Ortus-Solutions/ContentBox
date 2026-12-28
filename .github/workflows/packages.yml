@@ -119,7 +119,7 @@ jobs:
           OUT="$GITHUB_WORKSPACE/smoke-out"
           mkdir -p "$OUT" run && cd run
           if [[ "$RUNNER_OS" == "Windows" ]]; then
-            unzip -q "$(find ../package -name '*.zip' | head -1)"
+            7z x -y "$(find ../package -name '*.zip' | head -1)" > /dev/null
           else
             tar xzf "$(find ../package -name '*.tar.gz' | head -1)"
           fi
