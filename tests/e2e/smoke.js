@@ -55,7 +55,8 @@ if ( !user || !pass ) {
 	await shot( "03-dashboard" );
 
 	response = await page.goto( base + "/cbadmin/authors", { timeout, waitUntil : "load" } );
-	check( "authors list answers 200", response.status() === 200 );
+	// A signed out visitor is redirected to the login page, which also answers 200
+	check( "authors list answers 200", response.status() === 200 && /cbadmin\/authors/.test( page.url() ), page.url() );
 	check( "authors list shows the admin", ( await page.content() ).includes( user ) );
 	await shot( "04-authors" );
 
