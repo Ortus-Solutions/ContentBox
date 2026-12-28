@@ -23,6 +23,12 @@ jobs:
       checks: write
     secrets: inherit
 
+  # Builds Express and the WAR from the PR, starts them and runs the browser smoke test
+  packages:
+    uses: ./.github/workflows/packages.yml
+    permissions:
+      contents: read
+
   # format_check:
   #   name: Checks Source Code Formatting
   #   runs-on: ubuntu-latest
