@@ -22,6 +22,7 @@ component extends="baseContentHandler" {
 	 *
 	 * @tags      Entries
 	 * @responses contentbox/apidocs/entries/index/responses.json
+	 * @security  none
 	 */
 	function index( event, rc, prc ) {
 		param rc.page = 1;
@@ -61,6 +62,7 @@ component extends="baseContentHandler" {
 	 *
 	 * @tags      Entries
 	 * @responses contentbox/apidocs/entries/show/responses.json
+	 * @security  none
 	 */
 	function show( event, rc, prc ) {
 		param rc.includes = arrayToList(
