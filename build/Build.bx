@@ -125,7 +125,8 @@ class {
 				"package.json",
 				"package-*.json",
 				"webpack.config.js",
-				"modules",
+				// Only the root modules: config/modules holds the module settings and must ship
+				"/modules",
 				"AGENTS.md",
 				"CLAUDE.md"
 			]
@@ -544,7 +545,8 @@ class {
 	private boolean function isExcluded( required string relPath, required array excludes ){
 		var name = getFileFromPath( arguments.relPath );
 		for ( var pattern in arguments.excludes ) {
-			var regex = "^" & pattern.reReplace( "([.\\+?\[\]^$(){}=!<>|:\-])", "\\\1", "all" ).replace( "*", "[^/]*", "all" ) & "$";
+			// A pattern with a slash matches the whole relative path, a leading slash only marks the root
+			var regex = "^" & pattern.reReplace( "^/", "" ).reReplace( "([.\\+?\[\]^$(){}=!<>|:\-])", "\\\1", "all" ).replace( "*", "[^/]*", "all" ) & "$";
 			if ( reFind( regex, find( "/", pattern ) ? arguments.relPath : name ) ) {
 				return true;
 			}

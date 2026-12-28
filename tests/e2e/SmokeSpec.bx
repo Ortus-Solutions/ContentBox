@@ -1,0 +1,90 @@
+/**
+ * Browser smoke test for a running ContentBox: home page, admin login, dashboard and the authors list.
+ * Uses bx-playwright through TestBox. The specs share one page, so they run in order.
+ *
+ * Environment variables:
+ *   BASE        URL of the site, default http://127.0.0.1:8589
+ *   OUT         folder for the screenshots and the video, default e2e-output
+ *   CB_USER     administrator username
+ *   CB_EMAIL    administrator email
+ *   CB_PASS     administrator password
+ *   TIMEOUT_MS  navigation timeout, default 180000 as the first request compiles the application
+ */
+class extends="testbox.system.BrowserSpec" {
+
+	function beforeAll() {
+		var env = server.system.environment
+		variables.base      = env.BASE ?: "http://127.0.0.1:8589"
+		variables.out       = env.OUT ?: expandPath( "e2e-output" )
+		variables.adminUser = env.CB_USER ?: "admin"
+		variables.adminMail = env.CB_EMAIL ?: "ci@example.com"
+		variables.adminPass = env.CB_PASS ?: ""
+		var timeout         = val( env.TIMEOUT_MS ?: 180000 )
+
+		directoryCreate( variables.out, true, true )
+
+		variables.context = this.playwright().newContext( {
+			baseURL   : variables.base,
+			viewport  : { width : 1280, height : 800 },
+			timeouts  : { navigation : timeout, action : timeout },
+			artifacts : { video : "on", directory : variables.out & "/video" }
+		} )
+		variables.page   = variables.context.newPage()
+		variables.errors = []
+		variables.page.onPageError( ( error ) => errors.append( error.message.toString() ) )
+		// The status of the last document the browser loaded
+		variables.lastStatus = 0
+		variables.page.onResponse( ( response ) => {
+			if ( reFindNoCase( "\.(js|css|png|jpe?g|gif|svg|woff2?|ttf|ico|map)(\?|$)", response.url ) == 0 ) {
+				variables.lastStatus = response.status
+			}
+		} )
+	}
+
+	function afterAll() {
+		// Closing the context writes the video, also when a spec failed
+		if ( !isNull( variables.context ) ) {
+			variables.context.close()
+		}
+	}
+
+	function run() {
+		describe( "ContentBox smoke test", () => {
+			it( "serves the home page", () => {
+				page.visit( "/" )
+				expect( lastStatus ).toBe( 200 )
+				shot( "01-home" )
+			} )
+
+			it( "signs the admin in to the dashboard", () => {
+				page.visit( "/cbadmin/security/login" )
+				expect( lastStatus ).toBe( 200 )
+				shot( "02-login" )
+
+				page.fill( "input[name=username]", adminUser )
+				page.fill( "input[name=password]", adminPass )
+				page.click( "button[type=submit], input[type=submit]" )
+				page.waitForLoadState( "load" )
+				shot( "03-dashboard" )
+				page.assertPathIs( "/cbadmin/dashboard" )
+			} )
+
+			it( "lists the admin in the authors list", () => {
+				page.visit( "/cbadmin/authors" )
+				// A signed out visitor is redirected to the login page, which also answers 200
+				page.assertPathIs( "/cbadmin/authors" )
+				page.assertSee( adminMail )
+				shot( "04-authors" )
+			} )
+
+			it( "has no JavaScript errors", () => {
+				expect( errors ).toBeEmpty( errors.toList( " ; " ) )
+			} )
+		} )
+	}
+
+	private function shot( required string name ) {
+		page.screenshot( variables.out & "/" & name & ".png", { fullPage : true } )
+	}
+
+}

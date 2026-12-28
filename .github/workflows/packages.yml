@@ -1,0 +1,256 @@
+# Builds the Express bundles and the WAR from this source, starts them and runs the browser smoke test (tests/e2e/SmokeSpec.bx).
+# Every package is started twice on the same data: the first start builds the database, the second proves it survives.
+name: Package Smoke Tests
+
+on:
+  # Called by the Pull Requests workflow
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - uses: ortus-boxlang/setup-boxlang@main
+        with:
+          with-commandbox: true
+
+      - name: Install Dependencies
+        run: |
+          box install --production
+          cd modules/contentbox && box install --production
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+
+      - name: Compile Assets
+        run: |
+          npm install && npm run prod
+          cd modules/contentbox/themes/default
+          npm install && npm run prod
+          cd "$GITHUB_WORKSPACE"
+          rm -rf node_modules modules/contentbox/themes/default/node_modules
+
+      - name: Build the WAR and Express
+        run: |
+          export CONTENTBOX_BUILD_VERSION="$(jq -r .version box.json)"
+          export CONTENTBOX_BUILD_BRANCH=development
+          box task run build/Build.bx war
+          for platform in linux-amd64 macos-aarch64 windows-amd64; do
+            CONTENTBOX_BUILD_PLATFORM=$platform box task run build/Build.bx express
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-war
+          path: artifacts/contentbox/*/*.war
+          retention-days: 3
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-express-linux-amd64
+          path: artifacts/contentbox/*/contentbox-express-*-linux-amd64.tar.gz
+          retention-days: 3
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-express-macos-aarch64
+          path: artifacts/contentbox/*/contentbox-express-*-macos-aarch64.tar.gz
+          retention-days: 3
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-express-windows-amd64
+          path: artifacts/contentbox/*/contentbox-express-*-windows-amd64.zip
+          retention-days: 3
+          if-no-files-found: error
+
+  express:
+    name: Express (${{ matrix.platform }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux-amd64
+          - os: macos-latest
+            platform: macos-aarch64
+          - os: windows-latest
+            platform: windows-amd64
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-express-${{ matrix.platform }}
+          path: package
+
+      - uses: ortus-boxlang/setup-boxlang@main
+        with:
+          modules: bx-playwright
+          with-commandbox: true
+
+      - name: Install Chromium
+        run: |
+          BOXLANG="$(command -v boxlang || command -v boxlang.bat)"
+          "$BOXLANG" module:bxplaywright install chromium --with-deps
+
+      - name: Start, test, restart, test
+        run: |
+          OUT="$GITHUB_WORKSPACE/smoke-out"
+          mkdir -p "$OUT" run && cd run
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            7z x -y "$(find ../package -name '*.zip' | head -1)" > /dev/null
+          else
+            tar xzf "$(find ../package -name '*.tar.gz' | head -1)"
+          fi
+          cd contentbox-express
+
+          export CB_USER=admin
+          export CB_EMAIL=ci@example.com
+          export CB_PASS="Cb1-$(openssl rand -hex 10)"
+
+          start() {
+            if [[ "$RUNNER_OS" == "Windows" ]]; then
+              cmd //c start.bat > "$OUT/$1.log" 2>&1 < /dev/null &
+            else
+              ./start.sh > "$OUT/$1.log" 2>&1 < /dev/null &
+            fi
+            for i in $(seq 1 90); do
+              code=$(curl -s -m 200 -o /dev/null -w '%{http_code}' http://127.0.0.1:8589/ || true)
+              [[ "$code" == "200" ]] && return 0
+              sleep 5
+            done
+            echo "::error::Express did not answer 200 on the $1 start, last status $code"
+            tail -200 "$OUT/$1.log"
+            return 1
+          }
+
+          stop() {
+            if [[ "$RUNNER_OS" == "Windows" ]]; then
+              taskkill //F //IM java.exe
+            else
+              pkill -f "contentbox-express"
+            fi
+            for i in $(seq 1 30); do
+              curl -s -m 2 -o /dev/null http://127.0.0.1:8589/ || return 0
+              sleep 2
+            done
+            echo "::error::Express did not stop"
+            return 1
+          }
+
+          smoke() {
+            BASE=http://127.0.0.1:8589 bash "$GITHUB_WORKSPACE/tests/e2e/smoke.sh" "$OUT/$1"
+          }
+
+          CONTENTBOX_ADMIN_USERNAME="$CB_USER" CONTENTBOX_ADMIN_EMAIL="$CB_EMAIL" CONTENTBOX_ADMIN_PASSWORD="$CB_PASS" start first
+          smoke first
+          stop
+          # no administrator settings: the database from the first start must be there
+          start restart
+          smoke restart
+          stop
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-express-${{ matrix.platform }}
+          path: smoke-out
+          retention-days: 14
+
+  war:
+    name: WAR (Tomcat 10.1, ${{ matrix.database }})
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgresql]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-war
+          path: package
+
+      - uses: ortus-boxlang/setup-boxlang@main
+        with:
+          modules: bx-playwright
+          with-commandbox: true
+
+      - name: Install Chromium
+        run: |
+          BOXLANG="$(command -v boxlang || command -v boxlang.bat)"
+          "$BOXLANG" module:bxplaywright install chromium --with-deps
+
+      - name: Start, test, restart, test
+        run: |
+          OUT="$GITHUB_WORKSPACE/smoke-out"
+          mkdir -p "$OUT" data && chmod 0777 data
+          export CB_USER=admin
+          export CB_EMAIL=ci@example.com
+          export CB_PASS="Cb1-$(openssl rand -hex 10)"
+          WAR="$(find "$PWD/package" -name '*.war' | head -1)"
+
+          ARGS=(--network host -v "$WAR:/usr/local/tomcat/webapps/ROOT.war" -e CONTENTBOX_AUTO_MIGRATE=true
+            -e CONTENTBOX_ADMIN_USERNAME="$CB_USER" -e CONTENTBOX_ADMIN_EMAIL="$CB_EMAIL" -e CONTENTBOX_ADMIN_PASSWORD="$CB_PASS")
+          if [[ "${{ matrix.database }}" == "postgresql" ]]; then
+            DBPASS="$(openssl rand -hex 10)"
+            docker run -d --name db --network host -e POSTGRES_PASSWORD="$DBPASS" -e POSTGRES_DB=contentbox postgres:16
+            for i in $(seq 1 30); do docker exec db pg_isready -h 127.0.0.1 -U postgres -d contentbox && break; sleep 2; done
+            ARGS+=(-e DB_DRIVER=postgresql -e DB_CONNECTIONSTRING=jdbc:postgresql://127.0.0.1:5432/contentbox
+              -e DB_USER=postgres -e DB_PASSWORD="$DBPASS" -e ORM_DIALECT=org.hibernate.dialect.PostgreSQLDialect)
+          else
+            ARGS+=(-v "$PWD/data:/data" -e DB_DRIVER=sqlite -e DB_CONNECTIONSTRING=jdbc:sqlite:/data/contentbox.sqlite
+              -e ORM_DIALECT=org.hibernate.community.dialect.SQLiteDialect)
+          fi
+          docker run -d --name tomcat "${ARGS[@]}" tomcat:10.1-jdk21-temurin
+
+          wait_for() {
+            for i in $(seq 1 90); do
+              code=$(curl -s -m 200 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/ || true)
+              [[ "$code" == "200" ]] && return 0
+              sleep 5
+            done
+            echo "::error::Tomcat did not answer 200 on the $1 start, last status $code"
+            return 1
+          }
+          smoke() {
+            BASE=http://127.0.0.1:8080 bash "$GITHUB_WORKSPACE/tests/e2e/smoke.sh" "$OUT/$1"
+          }
+
+          wait_for first
+          smoke first
+          docker restart tomcat
+          wait_for restart
+          smoke restart
+
+      - name: Container log
+        if: always()
+        run: docker logs tomcat > smoke-out/tomcat.log 2>&1 || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-war-${{ matrix.database }}
+          path: smoke-out
+          retention-days: 14
