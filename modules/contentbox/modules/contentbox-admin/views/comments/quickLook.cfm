@@ -50,11 +50,11 @@
 					<div>
 						<i class="fa fa-laptop"></i>
 						<a
-							href="#prc.cbSettings.cb_comments_whoisURL#=#rc.comment.getAuthorIP()#"
+							href="#prc.cbSettings.cb_comments_whoisURL#=#encodeForHTMLAttribute( rc.comment.getAuthorIP() )#"
 							title="Get IP Information"
 							target="_blank"
 						>
-							#rc.comment.getAuthorIP()#
+							#encodeForHTML( rc.comment.getAuthorIP() )#
 						</a>
 					</div>
 				</div>

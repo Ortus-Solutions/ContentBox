@@ -26,7 +26,7 @@
 					class = "img img-circle"
 				)#
 
-				&nbsp;<a href="mailto:#comment.getAUthorEmail()#" title="#comment.getAUthorEmail()#">#comment.getAuthor()#</a>
+				&nbsp;<a href="mailto:#encodeForHTMLAttribute( comment.getAuthorEmail() )#" title="#encodeForHTMLAttribute( comment.getAuthorEmail() )#">#comment.getAuthor()#</a>
 
 				<br/>
 
@@ -46,7 +46,7 @@
 				<cfif len( comment.getauthorIP() )>
 					<div class="ml5 mt10">
 						<i class="fa fa-laptop"></i>
-						<a href="#prc.cbSettings.cb_comments_whoisURL#=#comment.getAuthorIP()#" title="Get IP Information" target="_blank">#comment.getauthorIP()#</a>
+						<a href="#prc.cbSettings.cb_comments_whoisURL#=#encodeForHTMLAttribute( comment.getAuthorIP() )#" title="Get IP Information" target="_blank">#encodeForHTML( comment.getAuthorIP() )#</a>
 					</div>
 				</cfif>
 			</td>

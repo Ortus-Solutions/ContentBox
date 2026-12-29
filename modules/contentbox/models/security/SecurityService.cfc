@@ -645,21 +645,41 @@ component singleton {
 	}
 
 	/**
-	 * Get Real IP, by looking at clustered, proxy headers and locally.
+	 * The IP address of the client. Proxy headers come from the client, so a value is only used
+	 * if it is shaped like an IP address.
+	 *
+	 * @return An IP address, 127.0.0.1 if none is found
 	 */
 	function getRealIP() {
-		var headers = getHTTPRequestData( false ).headers;
+		var headers    = getHTTPRequestData( false ).headers;
+		var candidates = [];
 
-		// When going through a proxy, the IP can be a delimtied list, thus we take the last one in the list
-
+		// When going through a proxy, the IP can be a delimited list
 		if ( structKeyExists( headers, "x-cluster-client-ip" ) ) {
-			return trim( listLast( headers[ "x-cluster-client-ip" ] ) );
+			arrayAppend( candidates, listLast( headers[ "x-cluster-client-ip" ] ) );
 		}
 		if ( structKeyExists( headers, "X-Forwarded-For" ) ) {
-			return trim( listFirst( headers[ "X-Forwarded-For" ] ) );
+			arrayAppend( candidates, listFirst( headers[ "X-Forwarded-For" ] ) );
+		}
+		arrayAppend( candidates, listFirst( cgi.remote_addr ) );
+
+		for ( var candidate in candidates ) {
+			if ( isIPAddress( trim( candidate ) ) ) {
+				return trim( candidate );
+			}
 		}
 
-		return len( cgi.remote_addr ) ? trim( listFirst( cgi.remote_addr ) ) : "127.0.0.1";
+		return "127.0.0.1";
+	}
+
+	/**
+	 * Is the value shaped like an IPv4 address (with an optional port) or an IPv6 address
+	 *
+	 * @address The value to check
+	 */
+	boolean function isIPAddress( required string address ) {
+		return reFindNoCase( "^([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]{1,5})?$", arguments.address ) > 0
+		|| reFindNoCase( "^[0-9a-f]{0,4}:[0-9a-f]{0,4}:[0-9a-f:.]{0,41}$", arguments.address ) > 0;
 	}
 
 	/**
