@@ -56,9 +56,9 @@
 									<strong>
 										<!--- if ip look up --->
 										<cfif listLen( thisLog.getValue(), "." ) eq 4 >
-											<a href="#prc.cbSettings.cb_comments_whoisURL#=#thisLog.getValue()#" title="Get IP Information" target="_blank">#thisLog.getValue()#</a>
+											<a href="#prc.cbSettings.cb_comments_whoisURL#=#encodeForHTMLAttribute( thisLog.getValue() )#" title="Get IP Information" target="_blank">#encodeForHTML( thisLog.getValue() )#</a>
 										<cfelse>
-											#thisLog.getvalue()#
+											#encodeForHTML( thisLog.getValue() )#
 										</cfif>
 									</strong>
 								</td>
@@ -68,7 +68,7 @@
 								<td>#thisLog.getDisplayCreatedDate()#</td>
 								<td>
 									<cfif len( thisLog.getLastLoginSuccessIP() )>
-										<a href="#prc.cbSettings.cb_comments_whoisURL#=#thisLog.getLastLoginSuccessIP()#" title="Get IP Information" target="_blank">#thisLog.getLastLoginSuccessIP()#</a>
+										<a href="#prc.cbSettings.cb_comments_whoisURL#=#encodeForHTMLAttribute( thisLog.getLastLoginSuccessIP() )#" title="Get IP Information" target="_blank">#encodeForHTML( thisLog.getLastLoginSuccessIP() )#</a>
 									<cfelse>
 										-
 									</cfif>

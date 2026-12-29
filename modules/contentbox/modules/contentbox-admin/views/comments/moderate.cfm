@@ -43,7 +43,7 @@
 							<i class="fa fa-archive"></i>
 							Created on <strong>#rc.comment.getRelatedContent().getTitle()#</strong>
 							<a
-								href="#prc.CBHelper.linkComment( comment )#"
+								href="#prc.CBHelper.linkComment( rc.comment )#"
 								title="View Comment In Site"
 								target="_blank"
 							>
@@ -66,7 +66,7 @@
 						<div class="form-group">
 							<i class="fa fa-laptop"></i>
 							<label>IP Address: </label>
-							<a href="#prc.cbSettings.cb_comments_whoisURL#=#rc.comment.getAuthorIP()#" title="Get IP Information" target="_blank">#rc.comment.getauthorIP()#</a>
+							<a href="#prc.cbSettings.cb_comments_whoisURL#=#encodeForHTMLAttribute( rc.comment.getAuthorIP() )#" title="Get IP Information" target="_blank">#encodeForHTML( rc.comment.getAuthorIP() )#</a>
 						</div>
 
 						<!--- Date --->

@@ -9,7 +9,7 @@
 	<tbody>
 		<cfloop array="#prc.lastLogins#" index="lastlogin">
 			<tr>
-				<td>#lastlogin.getValue()#</td>
+				<td>#encodeForHTML( lastlogin.getValue() )#</td>
 				<td>#lastLogin.getDisplayCreatedDate()#</td>
 			</tr>
 		</cfloop>
