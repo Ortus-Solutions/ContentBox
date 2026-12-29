@@ -27,7 +27,8 @@ component extends="tests.resources.BaseTest" {
 			} );
 
 			describe( "secured actions", () => {
-				[
+				// Adobe cannot call a member function on an array literal
+				var targets = [
 					"authors.importAll",
 					"authors.exportAll",
 					"authors.export",
@@ -51,7 +52,8 @@ component extends="tests.resources.BaseTest" {
 					"menus.importAll",
 					"categories.exportAll",
 					"contentTemplates.importAll"
-				].each( ( target ) => {
+				];
+				targets.each( ( target ) => {
 					it( "do not let an Editor reach #target#", () => {
 						expect( isBlocked( target ) ).toBeTrue();
 					} );
