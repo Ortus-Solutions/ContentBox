@@ -178,7 +178,8 @@ component extends="cborm.models.VirtualEntityService" singleton {
 						target               = oRule,
 						memento              = thisRule,
 						exclude              = "ruleID",
-						composeRelationships = false
+						composeRelationships = false,
+						ignoreTargetLists    = true
 					);
 
 				// if new or persisted with override then save.

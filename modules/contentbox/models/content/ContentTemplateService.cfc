@@ -304,7 +304,8 @@ component extends="cborm.models.VirtualEntityService" singleton {
 						target               = oTemplate,
 						memento              = thisTemplate,
 						exclude              = "templateID",
-						composeRelationships = false
+						composeRelationships = false,
+						ignoreTargetLists    = true
 					);
 
 				// Link the site

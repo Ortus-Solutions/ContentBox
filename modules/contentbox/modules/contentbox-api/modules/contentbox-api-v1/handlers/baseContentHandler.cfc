@@ -176,7 +176,7 @@ component extends="baseHandler" {
 		// Check if creation or editing
 		arguments.populate.model = ( !len( rc.id ) ? variables.ormService.new() : getByIdOrSlugOrFail( rc.id, prc ) );
 		arguments.populate.nullEmptyInclude = "parent";
-		arguments.populate.exclude = "contentID,creator,categories,comments,customFields,contentVersions,children,commentSubscriptions";
+		arguments.populate.exclude = "contentID,creator,site,categories,comments,customFields,contentVersions,children,commentSubscriptions";
 
 		// Creator override: Only if you have the right perms
 		arguments
@@ -196,6 +196,11 @@ component extends="baseHandler" {
 				.populate
 				.model
 				.setCreator( variables.authorService.retrieveUserById( rc.creator ) );
+		}
+
+		// New content belongs to the site of the request
+		if ( !arguments.populate.model.isLoaded() ) {
+			arguments.populate.model.setSite( prc.oCurrentSite );
 		}
 
 		// populate it

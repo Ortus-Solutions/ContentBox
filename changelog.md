@@ -12,11 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 -   [CONTENTBOX-1608](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1608) - Admin import, export, permission group changes and global password resets now require `TOOLS_IMPORT`, `TOOLS_EXPORT`, `PERMISSIONS_ADMIN` or `AUTHOR_ADMIN`. Editors no longer have access by default
+-   [CONTENTBOX-1610](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1610) - Entities now control which fields submitted data can fill. Authors accept only their profile fields and comments only what a commenter writes. IDs, record flags, role and group permissions and core setting flags are set explicitly. Modules that fill those fields through `new()` or `populate()` must pass `ignoreTargetLists = true`
 -   The REST API spec marks login and the public reads of entries, pages and content store items as needing no authentication, and its server is a `{siteUrl}` placeholder instead of `127.0.0.1:8589`
 -   API docs are built by `box task run build/Build.bx docs` with the DocBox CLI (`bx-docbox`), replacing `build/BuildDocs.cfc` and `commandbox-docbox`. Snapshot docs publish to `contentbox/<version>-snapshot`
 
 ### Fixed
 
+-   [CONTENTBOX-1610](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1610) - Submitted data can no longer change access fields on your own profile, approve an anonymous comment or set record flags. New comments through the REST API are linked to their content and wait for moderation
 -   [CONTENTBOX-1609](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1609) - The client IP read from proxy headers is only used when it is a real IP address, and the comment moderation and login log screens encode the IPs, emails and usernames they show
 -   The REST API (swagger) docs are published again with the API docs: the release workflow looked for them in the wrong test results folder
 -   [CONTENTBOX-1602](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1602) - PostgreSQL: `DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli` (the grammar ships with contentbox-cli, and `contentbox install` writes it) so the migrations create lowercase names the ORM can find. The migrations now stop with a clear message on PostgreSQL when no lowercase grammar is set, instead of silently creating mixed-case names

@@ -273,11 +273,12 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 								);
 							entitySave(
 								this.new(
-										{
+										properties = {
 											name  : arguments.key,
 											value : trim( arguments.value ),
 											isCore: true
-										}
+										},
+										ignoreTargetLists = true
 									)
 							);
 						}
@@ -324,12 +325,13 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 											);
 										entitySave(
 											this.new(
-													{
+													properties = {
 														name  : arguments.key,
 														value : trim( arguments.value ),
 														isCore: true,
 														site  : targetSite
-													}
+													},
+													ignoreTargetLists = true
 												)
 										);
 									}
@@ -817,7 +819,8 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 						target               = oSetting,
 						memento              = thisSetting,
 						exclude              = "settingID,site",
-						composeRelationships = false
+						composeRelationships = false,
+						ignoreTargetLists    = true
 					);
 
 				// Link the site if it exists

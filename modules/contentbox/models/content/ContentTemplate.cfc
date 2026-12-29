@@ -270,6 +270,22 @@ component
 		return this;
 	}
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// Never filled from submitted data
+	this.population = {
+		include : [],
+		exclude : [
+			"templateID",
+			"createdDate",
+			"modifiedDate",
+			"isDeleted",
+			"assignedContentItems"
+		]
+	};
+
 	this.memento = {
 		"defaultIncludes": [
 			"templateID",

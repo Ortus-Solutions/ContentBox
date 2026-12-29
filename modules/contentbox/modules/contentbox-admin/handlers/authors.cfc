@@ -318,19 +318,24 @@ component extends="baseHandler" {
 	function doNew( event, rc, prc ) {
 		// Get new author with defaults
 		var oAuthor = authorService.new(
-				{
+				properties = {
 					isActive       : true,
 					isPasswordReset: true,
 					password       : hash( createUUID() & now() )
-				}
+				},
+				ignoreTargetLists = true
 			);
 
 		// get and populate author
-		populate(
-			model                = oAuthor,
-			composeRelationships = true,
-			exclude              = "authorID,preference"
-		);
+		populate( model = oAuthor, exclude = "authorID" );
+
+		// Access fields: only user admins can reach this action
+		if ( len( rc.role ?: "" ) ) {
+			oAuthor.setRole( roleService.get( rc.role ) );
+		}
+		for ( var groupID in listToArray( rc.permissionGroups ?: "" ) ) {
+			oAuthor.addPermissionGroup( permissionGroupService.get( groupID ) );
+		}
 
 		// iterate rc keys that start with "preference."
 		var allPreferences = {};
@@ -591,9 +596,15 @@ component extends="baseHandler" {
 		// Tag new or updated user
 		var newAuthor = ( !oAuthor.isLoaded() );
 
-		// role assignment if permission allows it
+		// role and status assignment if permission allows it
 		if ( prc.oCurrentAuthor.hasPermission( "AUTHOR_ADMIN" ) ) {
-			oAuthor.setRole( roleService.get( rc.roleID ) );
+			var roleID = rc.roleID ?: ( rc.role ?: "" );
+			if ( len( roleID ) ) {
+				oAuthor.setRole( roleService.get( roleID ) );
+			}
+			if ( isBoolean( rc.isActive ?: "" ) ) {
+				oAuthor.setIsActive( rc.isActive );
+			}
 		}
 
 		// validate it

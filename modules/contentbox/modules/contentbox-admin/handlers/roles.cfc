@@ -84,9 +84,11 @@ component extends="baseHandler" {
 		// populate and get
 		prc.oRole = populate(
 			model                = roleService.get( rc.roleID ),
-			composeRelationships = true,
 			exclude              = "roleID"
 		);
+
+		// The permissions come from the toggles of this form
+		prc.oRole.setPermissions( rc.permissions.map( ( id ) => permissionService.get( arguments.id ) ) );
 
 		// Validate
 		var vResults = validate( prc.oRole );

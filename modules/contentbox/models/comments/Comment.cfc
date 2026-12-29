@@ -81,6 +81,21 @@ component
 
 	this.pk = "commentID";
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// The only fields a commenter may fill
+	this.population = {
+		include : [
+			"content",
+			"author",
+			"authorEmail",
+			"authorURL"
+		],
+		exclude : []
+	};
+
 	this.memento = {
 		defaultIncludes: [
 			"content",

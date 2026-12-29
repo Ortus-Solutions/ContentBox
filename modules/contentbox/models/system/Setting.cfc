@@ -63,6 +63,22 @@ component
 		"value": { required: true }
 	};
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// Never filled from submitted data
+	this.population = {
+		include : [],
+		exclude : [
+			"settingID",
+			"createdDate",
+			"modifiedDate",
+			"isDeleted",
+			"isCore"
+		]
+	};
+
 	this.memento = {
 		defaultIncludes: [ "name", "value", "isCore", "siteSnapshot:site"],
 		defaultExcludes: [ "site"]

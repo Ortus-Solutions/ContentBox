@@ -97,7 +97,11 @@ component extends="baseHandler" {
 								structDelete( template, "templateID" );
 								var templateEntity = templateService.new();
 							}
-							var populateArgs = { "memento": template, "model": templateEntity };
+							var populateArgs = {
+									"memento"           : template,
+									"model"             : templateEntity,
+									"ignoreTargetLists" : true
+								};
 
 							populateModel( argumentCollection = populateArgs );
 

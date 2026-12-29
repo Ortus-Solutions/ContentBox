@@ -64,7 +64,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 			).execute().getResult();
 			for ( var x = 1; x LTE q.recordcount; x++ ) {
 				var props = { category: q.name[ x ], slug: q.slug[ x ] };
-				var cat = categoryService.new( properties = props );
+				var cat = categoryService.new( properties = props, ignoreTargetLists = true );
 				var exists = categoryService.findAllBySlug( q.slug[ x ] );
 
 				if ( arrayLen( exists ) ) {
@@ -107,7 +107,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 						)
 					)
 				};
-				var author = authorService.new( properties = props );
+				var author = authorService.new( properties = props, ignoreTargetLists = true );
 				author.setRole( defaultRole );
 
 				// duplicate usernames
@@ -169,7 +169,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 				}
 				pageSlugMap[ props.slug ] = "found";
 
-				var page = pageService.new( properties = props );
+				var page = pageService.new( properties = props, ignoreTargetLists = true );
 				// Add content versionized!
 				page.addNewContentVersion(
 						content   = props.content,
@@ -218,7 +218,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 						createdDate: qComments.comment_date[ y ],
 						isApproved : qComments.comment_approved[ y ]
 					};
-					var comment = commentService.new( properties = props );
+					var comment = commentService.new( properties = props, ignoreTargetLists = true );
 					comment.setRelatedContent( page );
 					arrayAppend( aComments, comment );
 					// entitySave( comment );
@@ -279,7 +279,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 				}
 				slugMap[ props.slug ] = "found";
 
-				var entry = entryService.new( properties = props );
+				var entry = entryService.new( properties = props, ignoreTargetLists = true );
 				// Add content versionized!
 				entry.addNewContentVersion(
 						content   = props.content,
@@ -352,7 +352,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 						createdDate: qComments.comment_date[ y ],
 						isApproved : qComments.comment_approved[ y ]
 					};
-					var comment = commentService.new( properties = props );
+					var comment = commentService.new( properties = props, ignoreTargetLists = true );
 					comment.setRelatedContent( entry );
 					arrayAppend( aComments, comment );
 					// entitySave( comment );

@@ -217,6 +217,22 @@ component
 
 	this.pk = "authorID";
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// The only fields submitted data may fill. Set anything else explicitly after checking permissions
+	this.population = {
+		include : [
+			"firstName",
+			"lastName",
+			"email",
+			"username",
+			"biography"
+		],
+		exclude : []
+	};
+
 	this.memento = {
 		// Default properties to serialize
 		defaultIncludes: [
