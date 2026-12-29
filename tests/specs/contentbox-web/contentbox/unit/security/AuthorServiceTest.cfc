@@ -19,6 +19,81 @@ component extends="tests.resources.BaseTest" {
 		describe(
 			"Author Service",
 			() => {
+				it( "can delete an author who belongs to permission groups", () => {
+					var groupService = getInstance( "permissionGroupService@contentbox" );
+					var name         = "delete-#left( createUUID(), 8 )#";
+					var group        = groupService.new( { "name" : name, "description" : "test" } );
+					groupService.save( group );
+
+					var author = authorService.new();
+					author.setFirstName( "Delete" );
+					author.setLastName( "Me" );
+					author.setUsername( name );
+					author.setEmail( "#name#@example.com" );
+					author.setPassword( authorService.findByUsername( "lmajano" ).getPassword() );
+					author.setRole( getInstance( "roleService@contentbox" ).findByRole( "Editor" ) );
+					author.addPermissionGroup( group );
+					authorService.save( author );
+					ormClearSession();
+
+					try {
+						authorService.delete( authorService.findByUsername( name ) );
+						ormClearSession();
+
+						expect( isNull( authorService.findByUsername( name ) ) ).toBeTrue( "the author is gone" );
+						expect( isNull( groupService.findByName( name ) ) ).toBeFalse( "the group stays" );
+						expect( groupService.findByName( name ).getAuthors() ).toBeEmpty();
+					} finally {
+						ormClearSession();
+						queryExecute(
+							"delete from cb_authorPermissionGroups where FK_permissionGroupID = :id",
+							{ "id" : group.getPermissionGroupID() }
+						);
+						queryExecute( "delete from cb_author where username = :name", { "name" : name } );
+						queryExecute( "delete from cb_permissionGroup where name = :name", { "name" : name } );
+					}
+				} );
+
+				it( "never deletes a shared permission group along with an author", () => {
+					var groupService = getInstance( "permissionGroupService@contentbox" );
+					var name         = "cascade-#left( createUUID(), 8 )#";
+					var group        = groupService.new( { "name" : name, "description" : "test" } );
+					groupService.save( group );
+
+					var author = authorService.new();
+					author.setFirstName( "Cascade" );
+					author.setLastName( "Check" );
+					author.setUsername( name );
+					author.setEmail( "#name#@example.com" );
+					author.setPassword( authorService.findByUsername( "lmajano" ).getPassword() );
+					author.setRole( getInstance( "roleService@contentbox" ).findByRole( "Editor" ) );
+					author.addPermissionGroup( group );
+					authorService.save( author );
+					ormClearSession();
+
+					try {
+						// Delete the entity alone, skipping the unlinking that AuthorService.delete() does.
+						// The database may refuse this: what matters is that the group survives
+						try {
+							transaction {
+								entityDelete( authorService.findByUsername( name ) );
+							}
+						} catch ( any e ) {
+						}
+						ormClearSession();
+
+						expect( isNull( groupService.findByName( name ) ) ).toBeFalse( "the group stays" );
+					} finally {
+						ormClearSession();
+						queryExecute(
+							"delete from cb_authorPermissionGroups where FK_permissionGroupID = :id",
+							{ "id" : group.getPermissionGroupID() }
+						);
+						queryExecute( "delete from cb_author where username = :name", { "name" : name } );
+						queryExecute( "delete from cb_permissionGroup where name = :name", { "name" : name } );
+					}
+				} );
+
 				it(
 					"can search for authors with 2 factor auth status",
 					() => {

@@ -281,10 +281,6 @@ component extends="tests.resources.BaseTest" {
 						ormClearSession();
 						var leftover = authorService.findByUsername( username );
 						if ( !isNull( leftover ) ) {
-							// Deleting a user does not unlink their permission groups yet
-							for ( var linked in arraySlice( leftover.getPermissionGroups(), 1 ) ) {
-								leftover.removePermissionGroup( linked );
-							}
 							authorService.delete( leftover );
 						}
 						permissionGroupService.delete( permissionGroupService.findByName( username ) );

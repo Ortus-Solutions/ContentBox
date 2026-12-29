@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+-   [CONTENTBOX-1611](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1611) - Deleting a user who belongs to a permission group no longer fails, and a user no longer cascades deletes to their permission groups
 -   [CONTENTBOX-1610](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1610) - Submitted data can no longer change access fields on your own profile, approve an anonymous comment or set record flags. New comments through the REST API are linked to their content and wait for moderation
 -   [CONTENTBOX-1609](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1609) - The client IP read from proxy headers is only used when it is a real IP address, and the comment moderation and login log screens encode the IPs, emails and usernames they show
 -   The REST API (swagger) docs are published again with the API docs: the release workflow looked for them in the wrong test results folder

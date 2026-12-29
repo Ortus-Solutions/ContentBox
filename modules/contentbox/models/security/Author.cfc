@@ -189,7 +189,6 @@ component
 		lazy="true"
 		inverse="true"
 		cfc="contentbox.models.security.PermissionGroup"
-		cascade="all"
 		fkcolumn="FK_authorID"
 		linktable="cb_authorPermissionGroups"
 		inversejoincolumn="FK_permissionGroupID"
@@ -410,10 +409,15 @@ component
 	}
 
 	/**
-	 * Remove all permission groups
+	 * Remove all permission groups, on both sides since the group owns the link table
 	 */
 	Author function clearPermissionGroups() {
 		if ( hasPermissionGroup() ) {
+			// Tell each group to drop this user (the group side is what gets saved)
+			for ( var group in variables.permissionGroups ) {
+				group.removeAuthor( this );
+			}
+			// Then empty the user's own list
 			variables.permissionGroups.clear();
 		} else {
 			variables.permissionGroups = [];
