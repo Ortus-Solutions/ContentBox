@@ -21,6 +21,7 @@
                     class 		= "form-vertical"
                 )#
 					#html.hiddenField( name="authorID",      value=prc.oAuthor.getAuthorID() )#
+					#html.hiddenField( name="_csrftoken",    value=csrfToken() )#
 					#html.hiddenField( name="relocationURL", value=rc.relocationURL )#
 					#html.hiddenField( name="rememberMe",    value=rc.rememberMe )#
 
