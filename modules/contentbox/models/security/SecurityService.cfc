@@ -227,17 +227,13 @@ component singleton {
 	}
 
 	/**
-	 * Generate an unguessable lowercase hex string
+	 * Generate an unguessable lowercase hex string from a random 256 bit key
 	 *
-	 * @length How many characters
+	 * @length How many characters, up to 64
 	 */
 	string function generateSecureToken( required numeric length ) {
-		var random = createObject( "java", "java.security.SecureRandom" ).init();
-		var token = "";
-		for ( var i = 1; i <= arguments.length; i++ ) {
-			token &= mid( "0123456789abcdef", random.nextInt( 16 ) + 1, 1 );
-		}
-		return token;
+		var key = binaryDecode( generateSecretKey( "AES", 256 ), "base64" );
+		return left( lCase( binaryEncode( key, "hex" ) ), arguments.length );
 	}
 
 	/**
