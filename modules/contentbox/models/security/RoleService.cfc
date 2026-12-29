@@ -98,7 +98,8 @@ component extends="cborm.models.VirtualEntityService" singleton {
 						target               = oRole,
 						memento              = thisRole,
 						exclude              = "roleID,permissions",
-						composeRelationships = false
+						composeRelationships = false,
+						ignoreTargetLists    = true
 					);
 
 				// PERMISSIONS
@@ -112,7 +113,8 @@ component extends="cborm.models.VirtualEntityService" singleton {
 								? getBeanPopulator().populateFromStruct(
 										target  = variables.permissionService.new(),
 										memento = thisPermission,
-										exclude = "permissionID"
+										exclude = "permissionID",
+										ignoreTargetLists = true
 									)
 								: oPerm
 						);

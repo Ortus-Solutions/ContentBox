@@ -233,7 +233,8 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" singlet
 						target               = oMenu,
 						memento              = thisMenu,
 						composeRelationships = false,
-						exclude              = "menuID,menuItems,site"
+						exclude              = "menuID,menuItems,site",
+						ignoreTargetLists    = true
 					);
 
 				// Compose Menu Items

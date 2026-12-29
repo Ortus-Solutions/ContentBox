@@ -9,6 +9,8 @@ component extends="baseHandler" {
 	property name="ormService" inject="CommentService@contentbox";
 
 	property name="contentService" inject="contentService@contentbox";
+
+	property name="securityService" inject="securityService@contentbox";
 	// The default sorting order string: permission, name, data desc, etc.
 	variables.sortOrder = "createdDate DESC";
 	// The name of the entity this resource handler controls. Singular name please.
@@ -89,6 +91,11 @@ component extends="baseHandler" {
 	 * @responses   contentbox/apidocs/comments/create/responses.json
 	 */
 	function create( event, rc, prc ) {
+		// A new comment belongs to the content in the URL, comes from this client and waits for moderation
+		rc.relatedContent                    = prc.oRelatedContent.getContentID();
+		rc.authorIP                          = variables.securityService.getRealIP();
+		arguments.populate.include           = "content,author,authorEmail,authorURL,authorIP,relatedContent";
+		arguments.populate.ignoreTargetLists = true;
 		super.create( argumentCollection = arguments );
 	}
 
@@ -100,6 +107,9 @@ component extends="baseHandler" {
 	 * @x         -contentbox-permissions COMMENTS_ADMIN
 	 */
 	function update( event, rc, prc ) secured="COMMENTS_ADMIN" {
+		// Comment admins may also approve a comment
+		arguments.populate.include           = "content,author,authorEmail,authorURL,isApproved";
+		arguments.populate.ignoreTargetLists = true;
 		super.update( argumentCollection = arguments );
 	}
 

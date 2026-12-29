@@ -114,6 +114,22 @@ component
 
 	this.pk = "menuID";
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// Never filled from submitted data
+	this.population = {
+		include : [],
+		exclude : [
+			"menuID",
+			"createdDate",
+			"modifiedDate",
+			"isDeleted",
+			"menuItems"
+		]
+	};
+
 	this.memento = {
 		defaultIncludes: [ "listClass", "listType", "menuClass", "slug", "title"],
 		defaultExcludes: [ "site", "menuItems"],

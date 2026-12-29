@@ -57,6 +57,21 @@ component
 
 	this.pk = "relocationID";
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// Never filled from submitted data
+	this.population = {
+		include : [],
+		exclude : [
+			"relocationID",
+			"createdDate",
+			"modifiedDate",
+			"isDeleted"
+		]
+	};
+
 	this.memento = {
 		defaultIncludes: [
 			"relocationID",

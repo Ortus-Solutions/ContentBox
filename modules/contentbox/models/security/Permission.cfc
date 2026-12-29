@@ -67,6 +67,24 @@ component
 
 	this.pk = "permissionID";
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// Never filled from submitted data
+	this.population = {
+		include : [],
+		exclude : [
+			"permissionID",
+			"createdDate",
+			"modifiedDate",
+			"isDeleted",
+			"numberOfPermissionGroups",
+			"numberOfRoles",
+			"numberOfGroups"
+		]
+	};
+
 	this.memento = {
 		defaultIncludes: [ "permission", "description"],
 		defaultExcludes: [ ""]

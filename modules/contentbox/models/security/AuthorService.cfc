@@ -451,7 +451,8 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" singlet
 						target               = oUser,
 						memento              = thisUser,
 						exclude              = "role,authorID,permissions,permissionGroups",
-						composeRelationships = false
+						composeRelationships = false,
+						ignoreTargetLists    = true
 					);
 
 				// A-LA-CARTE PERMISSIONS
@@ -465,7 +466,8 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" singlet
 								? getBeanPopulator().populateFromStruct(
 										target  = variables.permissionService.new(),
 										memento = thisPermission,
-										exclude = "permissionID"
+										exclude = "permissionID",
+										ignoreTargetLists = true
 									)
 								: oPerm
 						);
@@ -488,7 +490,8 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" singlet
 							? getBeanPopulator().populateFromStruct(
 									target  = variables.permissionGroupService.new(),
 									memento = thisGroup,
-									exclude = "permissionGroupID,permissions"
+									exclude = "permissionGroupID,permissions",
+										ignoreTargetLists = true
 								)
 							: oGroup
 					);

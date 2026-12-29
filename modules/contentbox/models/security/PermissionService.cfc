@@ -148,7 +148,8 @@ component extends="cborm.models.VirtualEntityService" singleton {
 						target               = oPermission,
 						memento              = thisPermission,
 						exclude              = "permissionID",
-						composeRelationships = false
+						composeRelationships = false,
+						ignoreTargetLists    = true
 					);
 
 				// if new or persisted with override then save.
