@@ -55,7 +55,7 @@ component extends="baseHandler" {
 	}
 
 	// Remove
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="WIDGET_ADMIN" {
 		widgetService.removeWidget( rc.widgetFile );
 		cbMessageBox().info( "Widget Removed Forever!" );
 		relocate( prc.xehWidgets );

@@ -14,7 +14,7 @@ component extends="baseHandler" {
 	/**
 	 * View HTML
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="GLOBALHTML_ADMIN" {
 		// Exit Handler
 		prc.xehSaveHTML = "#prc.cbAdminEntryPoint#.globalHTML.save";
 
@@ -28,7 +28,7 @@ component extends="baseHandler" {
 	/**
 	 * Save HTML
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="GLOBALHTML_ADMIN" {
 		// announce event
 		announce(
 			"cbadmin_preGlobalHTMLSave",

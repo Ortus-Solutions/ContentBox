@@ -36,7 +36,7 @@ component extends="baseHandler" {
 	/**
 	 * List Groups
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="PERMISSIONS_ADMIN" {
 		// exit Handlers
 		prc.xehGroupRemove = "#prc.cbAdminEntryPoint#.permissionGroups.remove";
 		prc.xehGroupEditor = "#prc.cbAdminEntryPoint#.permissionGroups.editor";
@@ -140,7 +140,7 @@ component extends="baseHandler" {
 	/**
 	 * Create or Edit Groups
 	 */
-	function editor( event, rc, prc ) {
+	function editor( event, rc, prc ) secured="PERMISSIONS_ADMIN" {
 		param rc.permissionGroupID = 0;
 		// Get or fail
 		prc.oGroup = variables.permissionGroupService.get( rc.permissionGroupID );

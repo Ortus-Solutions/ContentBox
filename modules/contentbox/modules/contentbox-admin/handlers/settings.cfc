@@ -61,7 +61,7 @@ component extends="baseHandler" {
 	 *
 	 * @return json
 	 */
-	function emailTest( event, rc, prc ) {
+	function emailTest( event, rc, prc ) secured="SYSTEM_SAVE_CONFIGURATION" {
 		var mail = mailservice.newMail(
 				to       = rc.cb_site_outgoingEmail,
 				from     = rc.cb_site_outgoingEmail,
@@ -83,7 +83,7 @@ component extends="baseHandler" {
 	/**
 	 * Save settings
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="SYSTEM_SAVE_CONFIGURATION" {
 		// announce event
 		announce(
 			"cbadmin_preSettingsSave",
@@ -130,7 +130,7 @@ component extends="baseHandler" {
 	 *
 	 * @return html
 	 */
-	function raw( event, rc, prc ) {
+	function raw( event, rc, prc ) secured="SYSTEM_RAW_SETTINGS" {
 		// exit Handlers
 		prc.xehSettingRemove = "#prc.cbAdminEntryPoint#.settings.remove";
 		prc.xehSettingsave = "#prc.cbAdminEntryPoint#.settings.saveRaw";
@@ -158,7 +158,7 @@ component extends="baseHandler" {
 	 *
 	 * @return html
 	 */
-	function rawtable( event, rc, prc ) {
+	function rawtable( event, rc, prc ) secured="SYSTEM_RAW_SETTINGS" {
 		// params
 		event
 			.paramValue( "page", 1 )
@@ -257,7 +257,7 @@ component extends="baseHandler" {
 	 *
 	 * @return html
 	 */
-	function mappingDump( event, rc, prc ) {
+	function mappingDump( event, rc, prc ) secured="SYSTEM_RAW_SETTINGS" {
 		// params
 		event.paramValue( "id", "" );
 		prc.mapping = wirebox.getBinder().getMapping( rc.id );
@@ -267,7 +267,7 @@ component extends="baseHandler" {
 	/**
 	 * Save all raw settings
 	 */
-	function saveRaw( event, rc, prc ) {
+	function saveRaw( event, rc, prc ) secured="SYSTEM_RAW_SETTINGS" {
 		// params
 		event.paramValue( "page", 1 ).paramValue( "isCore", false );
 
@@ -296,7 +296,7 @@ component extends="baseHandler" {
 	/**
 	 * Remove a setting
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="SYSTEM_RAW_SETTINGS" {
 		// announce event
 		announce( "cbadmin_preSettingRemove", { settingID: rc.settingID } );
 		// delete by id
@@ -315,7 +315,7 @@ component extends="baseHandler" {
 	/**
 	 * Flush settings cache
 	 */
-	function flushCache( event, rc, prc ) {
+	function flushCache( event, rc, prc ) secured="SYSTEM_RAW_SETTINGS" {
 		var data = { error: false, messages: "" };
 		try {
 			settingsService.flushSettingsCache();
@@ -331,7 +331,7 @@ component extends="baseHandler" {
 	/**
 	 * Flush WireBox singletons
 	 */
-	function flushSingletons( event, rc, prc ) {
+	function flushSingletons( event, rc, prc ) secured="SYSTEM_RAW_SETTINGS" {
 		wirebox.clearSingletons();
 		cbMessageBox().setMessage(
 				"info",
@@ -345,7 +345,7 @@ component extends="baseHandler" {
 	 *
 	 * @return html
 	 */
-	function viewCached( event, rc, prc ) {
+	function viewCached( event, rc, prc ) secured="SYSTEM_RAW_SETTINGS" {
 		var cache = settingsService.getSettingsCacheProvider();
 		var cacheKey = settingsService.getSettingsCacheKey();
 		// get Cached Settings
@@ -360,7 +360,7 @@ component extends="baseHandler" {
 	 *
 	 * @return html
 	 */
-	function authLogs( event, rc, prc ) {
+	function authLogs( event, rc, prc ) secured="SYSTEM_AUTH_LOGS" {
 		prc.featureEnabled = prc.cbsettings.cb_security_login_blocker;
 		prc.xehTruncate = "#prc.cbAdminEntryPoint#.settings.truncateAuthLogs";
 		// Get all logs
@@ -374,7 +374,7 @@ component extends="baseHandler" {
 	/**
 	 * truncate all auth logs
 	 */
-	any function truncateAuthLogs( event, rc, prc ) {
+	any function truncateAuthLogs( event, rc, prc ) secured="SYSTEM_AUTH_LOGS" {
 		variables.loginTrackerService.truncate();
 		relocate( "#prc.cbAdminEntryPoint#.settings.authLogs" );
 	}

@@ -40,7 +40,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		// params
 		event.paramValue( "page", 1 );
 		event.paramValue( "searchComments", "" );
@@ -103,7 +103,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function doStatusUpdate( event, rc, prc ) {
+	function doStatusUpdate( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		// param values
 		event.paramValue( "commentID", "" );
 		event.paramValue( "page", "1" );
@@ -142,7 +142,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function editor( event, rc, prc ) {
+	function editor( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		// get new or persisted
 		rc.comment = commentService.get( event.getValue( "commentID", 0 ) );
 		// exit handlers
@@ -158,7 +158,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function moderate( event, rc, prc ) {
+	function moderate( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		// get new or persisted
 		rc.comment = commentService.get( event.getValue( "commentID", 0 ) );
 		if ( isNull( rc.Comment ) ) {
@@ -182,7 +182,7 @@ component extends="baseHandler" {
 	 *
 	 * @return HTML
 	 */
-	function quickLook( event, rc, prc ) {
+	function quickLook( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		// get new or persisted
 		rc.comment = commentService.get( event.getValue( "commentID", 0 ) );
 		// view
@@ -196,7 +196,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		// populate and get comment
 		var oComment = populate( model = commentService.get( id = rc.commentID ), exclude = "commentID" );
 		// announce event
@@ -223,7 +223,7 @@ component extends="baseHandler" {
 	 *
 	 * @return JSON or relocation
 	 */
-	function removeAllModerated( event, rc, prc ) {
+	function removeAllModerated( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		var data = { "ERROR": false, "MESSAGES": "" };
 		// announce event
 		announce( "cbadmin_preCommentRemoveAllModerated" );
@@ -252,7 +252,7 @@ component extends="baseHandler" {
 	 *
 	 * @return JSON or relocation
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		// param values
 		event.paramValue( "commentID", "" ).paramValue( "page", "1" );
 
@@ -319,7 +319,7 @@ component extends="baseHandler" {
 		contentID  = "all",
 		max        = 0,
 		pagination = true
-	) {
+	) secured="COMMENTS_ADMIN" {
 		// check if contentID exists in rc to do an override, maybe it's the paging call
 		if ( event.valueExists( "commentPager_contentID" ) ) {
 			arguments.contentID = rc.commentPager_contentID;
@@ -378,7 +378,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function settings( event, rc, prc ) {
+	function settings( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		rc.xehSaveSettings = "#prc.cbAdminEntryPoint#.comments.saveSettings";
 		prc.tabComments_settings = true;
 		event.setView( "comments/settings" );
@@ -387,7 +387,7 @@ component extends="baseHandler" {
 	/**
 	 * Save the comment settings
 	 */
-	function saveSettings( event, rc, prc ) {
+	function saveSettings( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		// announce event
 		announce(
 			"cbadmin_preCommentSettingsSave",

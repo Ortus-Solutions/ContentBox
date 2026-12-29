@@ -69,7 +69,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Change the status of many content objects
 	 */
-	function bulkStatus( event, rc, prc ) {
+	function bulkStatus( event, rc, prc ) secured="PAGES_ADMIN,PAGES_EDITOR" {
 		arguments.relocateTo = prc.xehPages;
 		super.bulkStatus( argumentCollection = arguments );
 	}
@@ -77,7 +77,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Show the editor
 	 */
-	function editor( event, rc, prc ) {
+	function editor( event, rc, prc ) secured="PAGES_ADMIN,PAGES_EDITOR" {
 		// Get active layout record and available page only layouts
 		prc.themeRecord = variables.themeService.getActiveTheme();
 		prc.availableLayouts = reReplaceNoCase(
@@ -92,7 +92,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Save a page
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="PAGES_ADMIN,PAGES_EDITOR" {
 		arguments.adminPermission = "PAGES_ADMIN,PAGES_EDITOR";
 		arguments.relocateTo = prc.xehPages;
 		super.save( argumentCollection = arguments );
@@ -101,7 +101,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Clone a page
 	 */
-	function clone( event, rc, prc ) {
+	function clone( event, rc, prc ) secured="PAGES_ADMIN,PAGES_EDITOR" {
 		arguments.relocateTo = prc.xehPages;
 		super.clone( argumentCollection = arguments );
 	}
@@ -109,7 +109,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Remove a page
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="PAGES_ADMIN" {
 		arguments.relocateTo = prc.xehPages;
 		super.remove( argumentCollection = arguments );
 	}
@@ -117,7 +117,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Called by editors to bring a modal selector of content
 	 */
-	function editorSelector( event, rc, prc ) {
+	function editorSelector( event, rc, prc ) secured="PAGES_ADMIN,PAGES_EDITOR,ENTRIES_ADMIN,ENTRIES_EDITOR,CONTENTSTORE_ADMIN,CONTENTSTORE_EDITOR" {
 		// Sorting
 		arguments.sortOrder = "slug asc";
 		// Supersize me
@@ -130,6 +130,13 @@ component extends="baseContentHandler" {
 	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		arguments.relocateTo = prc.xehPages;
 		super.importAll( argumentCollection = arguments );
+	}
+
+	/**
+	 * Change the display order
+	 */
+	function changeOrder( event, rc, prc ) secured="PAGES_ADMIN" {
+		super.changeOrder( argumentCollection = arguments );
 	}
 
 }

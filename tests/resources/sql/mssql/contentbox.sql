@@ -2072,6 +2072,7 @@ GO
 INSERT INTO cb_permission(permission, description, createdDate, modifiedDate, isDeleted, permissionID) VALUES (N'CONTENTBOX_ADMIN', N'Access to the enter the ContentBox administrator console', '2016-05-03 16:23:26', '2016-05-03 16:23:26', 0x00, N'785d770a-a444-11eb-ab6f-0290cc502ae3')
 GO
 INSERT INTO cb_permission(permission, description, createdDate, modifiedDate, isDeleted, permissionID) VALUES (N'RELOAD_MODULES', N'Ability to reload modules', '2016-05-03 16:23:26', '2016-05-03 16:23:26', 0x00, N'785d7782-a444-11eb-ab6f-0290cc502ae3')
+INSERT INTO cb_permission(permission, description, createdDate, modifiedDate, isDeleted, permissionID) VALUES (N'RELOAD_CACHES', N'Ability to reload caches', '2016-05-03 16:23:26', '2016-05-03 16:23:26', 0x00, N'785d8000-a444-11eb-ab6f-0290cc502ae3')
 GO
 INSERT INTO cb_permission(permission, description, createdDate, modifiedDate, isDeleted, permissionID) VALUES (N'MODULES_ADMIN', N'Ability to manage ContentBox Modules', '2016-05-03 16:23:26', '2016-05-03 16:23:26', 0x00, N'785d77f0-a444-11eb-ab6f-0290cc502ae3')
 GO
@@ -2159,6 +2160,8 @@ INSERT INTO cb_role(role, description, createdDate, modifiedDate, isDeleted, rol
 GO
 INSERT INTO cb_role(role, description, createdDate, modifiedDate, isDeleted, roleID) VALUES (N'Test', N'Test', '2016-09-23 14:35:41', '2016-09-23 14:35:41', 0x00, N'77c2c796-a444-11eb-ab6f-0290cc502ae3')
 GO
+INSERT INTO cb_rolepermissions(FK_permissionID, FK_roleID) VALUES (N'785d8000-a444-11eb-ab6f-0290cc502ae3', N'77c2c62e-a444-11eb-ab6f-0290cc502ae3')
+INSERT INTO cb_rolepermissions(FK_permissionID, FK_roleID) VALUES (N'785d8000-a444-11eb-ab6f-0290cc502ae3', N'77c2c476-a444-11eb-ab6f-0290cc502ae3')
 INSERT INTO cb_rolepermissions(FK_permissionID, FK_roleID) VALUES (N'785d78d6-a444-11eb-ab6f-0290cc502ae3', N'77c2c70a-a444-11eb-ab6f-0290cc502ae3')
 GO
 INSERT INTO cb_rolepermissions(FK_permissionID, FK_roleID) VALUES (N'785d7a8e-a444-11eb-ab6f-0290cc502ae3', N'77c2c70a-a444-11eb-ab6f-0290cc502ae3')
@@ -2377,7 +2380,7 @@ INSERT INTO cb_securityrule(whitelist, securelist, roles, permissions, redirect,
 GO
 INSERT INTO cb_securityrule(whitelist, securelist, roles, permissions, redirect, useSSL, "order", "match", createdDate, modifiedDate, isDeleted, message, messageType, overrideEvent, action, module, ruleID) VALUES (N'', N'^contentbox-admin:permissions\.(remove|save)', N'', N'PERMISSIONS_ADMIN', N'cbadmin/security/login', 0x00, 9, N'event', '2017-07-06 12:14:22', '2017-07-06 12:14:22', 0x00, N'', N'info', N'', N'redirect', N'contentbox', N'77f09054-a444-11eb-ab6f-0290cc502ae3')
 GO
-INSERT INTO cb_securityrule(whitelist, securelist, roles, permissions, redirect, useSSL, "order", "match", createdDate, modifiedDate, isDeleted, message, messageType, overrideEvent, action, module, ruleID) VALUES (N'', N'^contentbox-admin:dashboard\.reload', N'', N'RELOAD_MODULES', N'cbadmin/security/login', 0x00, 10, N'event', '2017-07-06 12:14:22', '2017-07-06 12:14:22', 0x00, N'', N'info', N'', N'redirect', N'contentbox', N'77f090e0-a444-11eb-ab6f-0290cc502ae3')
+INSERT INTO cb_securityrule(whitelist, securelist, roles, permissions, redirect, useSSL, "order", "match", createdDate, modifiedDate, isDeleted, message, messageType, overrideEvent, action, module, ruleID) VALUES (N'', N'^contentbox-admin:dashboard\.reload', N'', N'RELOAD_MODULES,RELOAD_CACHES', N'cbadmin/security/login', 0x00, 10, N'event', '2017-07-06 12:14:22', '2017-07-06 12:14:22', 0x00, N'', N'info', N'', N'redirect', N'contentbox', N'77f090e0-a444-11eb-ab6f-0290cc502ae3')
 GO
 INSERT INTO cb_securityrule(whitelist, securelist, roles, permissions, redirect, useSSL, "order", "match", createdDate, modifiedDate, isDeleted, message, messageType, overrideEvent, action, module, ruleID) VALUES (N'', N'^contentbox-admin:pages\.(changeOrder|remove)', N'', N'PAGES_ADMIN', N'cbadmin/security/login', 0x00, 11, N'event', '2017-07-06 12:14:22', '2017-07-06 12:14:22', 0x00, N'', N'info', N'', N'redirect', N'contentbox', N'77f0916c-a444-11eb-ab6f-0290cc502ae3')
 GO
@@ -2385,7 +2388,7 @@ INSERT INTO cb_securityrule(whitelist, securelist, roles, permissions, redirect,
 GO
 INSERT INTO cb_securityrule(whitelist, securelist, roles, permissions, redirect, useSSL, "order", "match", createdDate, modifiedDate, isDeleted, message, messageType, overrideEvent, action, module, ruleID) VALUES (N'', N'^contentbox-admin:entries\.(quickPost|remove)', N'', N'ENTRIES_ADMIN', N'cbadmin/security/login', 0x00, 13, N'event', '2017-07-06 12:14:22', '2017-07-06 12:14:22', 0x00, N'', N'info', N'', N'redirect', N'contentbox', N'77f09284-a444-11eb-ab6f-0290cc502ae3')
 GO
-INSERT INTO cb_securityrule(whitelist, securelist, roles, permissions, redirect, useSSL, "order", "match", createdDate, modifiedDate, isDeleted, message, messageType, overrideEvent, action, module, ruleID) VALUES (N'', N'^contentbox-admin:contentStore\.(editor|remove|save)', N'', N'CONTENTSTORE_ADMIN', N'cbadmin/security/login', 0x00, 14, N'event', '2017-07-06 12:14:22', '2017-07-06 12:14:22', 0x00, N'', N'info', N'', N'redirect', N'contentbox', N'77f09310-a444-11eb-ab6f-0290cc502ae3')
+INSERT INTO cb_securityrule(whitelist, securelist, roles, permissions, redirect, useSSL, "order", "match", createdDate, modifiedDate, isDeleted, message, messageType, overrideEvent, action, module, ruleID) VALUES (N'', N'^contentbox-admin:contentStore\.remove', N'', N'CONTENTSTORE_ADMIN', N'cbadmin/security/login', 0x00, 14, N'event', '2017-07-06 12:14:22', '2017-07-06 12:14:22', 0x00, N'', N'info', N'', N'redirect', N'contentbox', N'77f09310-a444-11eb-ab6f-0290cc502ae3')
 GO
 INSERT INTO cb_securityrule(whitelist, securelist, roles, permissions, redirect, useSSL, "order", "match", createdDate, modifiedDate, isDeleted, message, messageType, overrideEvent, action, module, ruleID) VALUES (N'', N'^contentbox-admin:comments\.(doStatusUpdate|editor|moderate|remove|save|saveSettings)', N'', N'COMMENTS_ADMIN', N'cbadmin/security/login', 0x00, 15, N'event', '2017-07-06 12:14:22', '2017-07-06 12:14:22', 0x00, N'', N'info', N'', N'redirect', N'contentbox', N'77f093a6-a444-11eb-ab6f-0290cc502ae3')
 GO

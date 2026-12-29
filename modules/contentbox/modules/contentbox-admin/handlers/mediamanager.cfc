@@ -24,7 +24,7 @@ component extends="baseHandler" {
 	/**
 	 * Display media manager
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="MEDIAMANAGER_ADMIN" {
 		// get settings according to contentbox
 		prc.cbFileBrowserSettings = variables.settingService.buildFileBrowserSettings();
 		// this is the default, so ignore

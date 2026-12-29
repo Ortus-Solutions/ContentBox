@@ -27,7 +27,7 @@ component extends="baseHandler" {
 	/**
 	 * Manage categories
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="CATEGORIES_ADMIN" {
 		// exit Handlers
 		prc.xehCategories = "#prc.cbAdminEntryPoint#.Categories";
 		prc.xehExport = "#prc.cbAdminEntryPoint#.Categories.export";
@@ -80,7 +80,7 @@ component extends="baseHandler" {
 	/**
 	 * Save categories
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="CATEGORIES_ADMIN" {
 		// Params
 		param rc.categoryID = "";
 		param rc.slug = "";
@@ -125,7 +125,7 @@ component extends="baseHandler" {
 	/**
 	 * Remove categories
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="CATEGORIES_ADMIN" {
 		// Params
 		param rc.categoryID = "";
 

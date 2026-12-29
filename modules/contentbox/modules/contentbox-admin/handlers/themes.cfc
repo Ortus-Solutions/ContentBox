@@ -10,7 +10,7 @@ component extends="baseHandler" {
 	/**
 	 * Active Theme
 	 */
-	function active( event, rc, prc ) {
+	function active( event, rc, prc ) secured="THEME_ADMIN" {
 		// exit Handlers
 		prc.xehPreview = "#prc.cbEntryPoint#.__preview";
 		prc.xehSaveSettings = "#prc.cbAdminEntryPoint#.themes.saveSettings";
@@ -29,7 +29,7 @@ component extends="baseHandler" {
 	/**
 	 * Manage themes
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="THEME_ADMIN" {
 		// exit Handlers
 		prc.xehThemes = "#prc.cbAdminEntryPoint#.themes.index";
 		prc.xehThemeRemove = "#prc.cbAdminEntryPoint#.themes.remove";
@@ -59,7 +59,7 @@ component extends="baseHandler" {
 	/**
 	 * Save theme settings
 	 */
-	function saveSettings( event, rc, prc ) {
+	function saveSettings( event, rc, prc ) secured="THEME_ADMIN" {
 		prc.xehActiveTheme = "#prc.cbAdminEntryPoint#.themes.active";
 		var vResults = validate(
 			target      = rc,
@@ -90,7 +90,7 @@ component extends="baseHandler" {
 	/**
 	 * Activate a theme for the site
 	 */
-	function activate( event, rc, prc ) {
+	function activate( event, rc, prc ) secured="THEME_ADMIN" {
 		// Activate the theme
 		variables.themeService.activateTheme( rc.themeName );
 		// clear caches
@@ -104,7 +104,7 @@ component extends="baseHandler" {
 	/**
 	 * Rebuild theme registry
 	 */
-	function rebuildRegistry( event, rc, prc ) {
+	function rebuildRegistry( event, rc, prc ) secured="THEME_ADMIN" {
 		variables.themeService.buildThemeRegistry();
 		cbMessageBox().info( "Themes re-scanned and registered!" );
 		relocate( prc.xehThemes );
@@ -113,7 +113,7 @@ component extends="baseHandler" {
 	/**
 	 * Remove a theme
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="THEME_ADMIN" {
 		if ( variables.themeService.removeTheme( rc.themeName ) ) {
 			cbMessageBox().info( "Theme Removed Forever!" );
 		} else {

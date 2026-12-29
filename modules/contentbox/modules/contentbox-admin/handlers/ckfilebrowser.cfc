@@ -5,7 +5,8 @@
  * ---
  * FileBrowser widget control for CKEditor
  */
-component extends="baseHandler" {
+// Secured here too: ColdBox ignores the annotation on the `flash` action since that name is already taken
+component extends="baseHandler" secured="MEDIAMANAGER_ADMIN" {
 
 	// pre handler
 	function preHandler(
@@ -33,7 +34,7 @@ component extends="baseHandler" {
 	/**
 	 * Present all assets via ckeditor integration
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="MEDIAMANAGER_ADMIN" {
 		var args = { widget: true, settings: prc.cbCKSetting };
 		return runEvent(
 			event          = prc.cbCKfileBrowserDefaultEvent,
@@ -44,7 +45,7 @@ component extends="baseHandler" {
 	/**
 	 * Present image assets via ckeditor integration
 	 */
-	function image( event, rc, prc ) {
+	function image( event, rc, prc ) secured="MEDIAMANAGER_ADMIN" {
 		rc.filtertype = "Image";
 		var args = { widget: true, settings: prc.cbCKSetting };
 		return runEvent(
@@ -56,7 +57,7 @@ component extends="baseHandler" {
 	/**
 	 * Present flash assets via ckeditor integration
 	 */
-	function flash( event, rc, prc ) {
+	function flash( event, rc, prc ) secured="MEDIAMANAGER_ADMIN" {
 		rc.filtertype = "Flash";
 		var args = { widget: true, settings: prc.cbCKSetting };
 		return runEvent(
@@ -68,7 +69,7 @@ component extends="baseHandler" {
 	/**
 	 * Inline Asset chooser brought via Ajax
 	 */
-	function assetChooser( event, rc, prc ) {
+	function assetChooser( event, rc, prc ) secured="MEDIAMANAGER_ADMIN" {
 		// prepare filebrowser settings
 		prc.cbCKSetting.loadJQuery = false;
 		var args = { widget: true, settings: prc.cbCKSetting };

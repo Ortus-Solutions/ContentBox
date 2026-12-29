@@ -33,7 +33,7 @@ component extends="baseHandler" {
 	/**
 	 * Main Content Templates Admin View
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="PAGES_ADMIN" {
 		event.setView( "contentTemplates/index" );
 	}
 

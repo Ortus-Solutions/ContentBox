@@ -1008,6 +1008,7 @@ VALUES
 	('SYSTEM_TAB','Access to the ContentBox System tools','2016-05-03 16:23:26','2016-05-03 16:23:26',b'0','785d761a-a444-11eb-ab6f-0290cc502ae3'),
 	('SYSTEM_UPDATES','Ability to view and apply ContentBox updates','2016-05-03 16:23:26','2016-05-03 16:23:26',b'0','785d769c-a444-11eb-ab6f-0290cc502ae3'),
 	('CONTENTBOX_ADMIN','Access to the enter the ContentBox administrator console','2016-05-03 16:23:26','2016-05-03 16:23:26',b'0','785d770a-a444-11eb-ab6f-0290cc502ae3'),
+	('RELOAD_CACHES','Ability to reload caches','2023-12-12 16:40:02','2023-12-12 16:40:02',b'0','785d8000-a444-11eb-ab6f-0290cc502ae3'),
 	('RELOAD_MODULES','Ability to reload modules','2016-05-03 16:23:26','2016-05-03 16:23:26',b'0','785d7782-a444-11eb-ab6f-0290cc502ae3'),
 	('MODULES_ADMIN','Ability to manage ContentBox Modules','2016-05-03 16:23:26','2016-05-03 16:23:26',b'0','785d77f0-a444-11eb-ab6f-0290cc502ae3'),
 	('COMMENTS_ADMIN','Ability to manage comments, default is view only','2016-05-03 16:23:26','2016-05-03 16:23:26',b'0','785d785e-a444-11eb-ab6f-0290cc502ae3'),
@@ -1180,6 +1181,8 @@ LOCK TABLES `cb_rolePermissions` WRITE;
 
 INSERT INTO `cb_rolePermissions` (`FK_permissionID`, `FK_roleID`)
 VALUES
+	('785d8000-a444-11eb-ab6f-0290cc502ae3','77c2c62e-a444-11eb-ab6f-0290cc502ae3'),
+	('785d8000-a444-11eb-ab6f-0290cc502ae3','77c2c476-a444-11eb-ab6f-0290cc502ae3'),
 	('785d78d6-a444-11eb-ab6f-0290cc502ae3','77c2c70a-a444-11eb-ab6f-0290cc502ae3'),
 	('785d7a8e-a444-11eb-ab6f-0290cc502ae3','77c2c70a-a444-11eb-ab6f-0290cc502ae3'),
 	('785d785e-a444-11eb-ab6f-0290cc502ae3','77c2c70a-a444-11eb-ab6f-0290cc502ae3'),
@@ -1330,11 +1333,11 @@ VALUES
 	('','^contentbox-admin:securityRules\\.(remove|save|changeOrder|apply)','','SECURITYRULES_ADMIN','cbadmin/security/login',b'0',7,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f08f3c-a444-11eb-ab6f-0290cc502ae3','*','*'),
 	('','^contentbox-admin:roles\\.(remove|removePermission|save|savePermission)','','ROLES_ADMIN','cbadmin/security/login',b'0',8,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f08fc8-a444-11eb-ab6f-0290cc502ae3','*','*'),
 	('','^contentbox-admin:permissions\\.(remove|save)','','PERMISSIONS_ADMIN','cbadmin/security/login',b'0',9,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f09054-a444-11eb-ab6f-0290cc502ae3','*','*'),
-	('','^contentbox-admin:dashboard\\.reload','','RELOAD_MODULES','cbadmin/security/login',b'0',10,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f090e0-a444-11eb-ab6f-0290cc502ae3','*','*'),
+	('','^contentbox-admin:dashboard\\.reload','','RELOAD_MODULES,RELOAD_CACHES','cbadmin/security/login',b'0',10,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f090e0-a444-11eb-ab6f-0290cc502ae3','*','*'),
 	('','^contentbox-admin:pages\\.(changeOrder|remove)','','PAGES_ADMIN','cbadmin/security/login',b'0',11,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f0916c-a444-11eb-ab6f-0290cc502ae3','*','*'),
 	('','^contentbox-admin:themes\\.(remove|upload|rebuildRegistry|activate)','','THEME_ADMIN','cbadmin/security/login',b'0',12,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f091f8-a444-11eb-ab6f-0290cc502ae3','*','*'),
 	('','^contentbox-admin:entries\\.(quickPost|remove)','','ENTRIES_ADMIN','cbadmin/security/login',b'0',13,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f09284-a444-11eb-ab6f-0290cc502ae3','*','*'),
-	('','^contentbox-admin:contentStore\\.(editor|remove|save)','','CONTENTSTORE_ADMIN','cbadmin/security/login',b'0',14,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f09310-a444-11eb-ab6f-0290cc502ae3','*','*'),
+	('','^contentbox-admin:contentStore\\.remove','','CONTENTSTORE_ADMIN','cbadmin/security/login',b'0',14,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f09310-a444-11eb-ab6f-0290cc502ae3','*','*'),
 	('','^contentbox-admin:comments\\.(doStatusUpdate|editor|moderate|remove|save|saveSettings)','','COMMENTS_ADMIN','cbadmin/security/login',b'0',15,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f093a6-a444-11eb-ab6f-0290cc502ae3','*','*'),
 	('','^contentbox-admin:categories\\.(remove|save)','','CATEGORIES_ADMIN','cbadmin/security/login',b'0',16,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f09432-a444-11eb-ab6f-0290cc502ae3','*','*'),
 	('','^contentbox-admin:authors\\.(remove|removePermission|savePermission|doPasswordReset|new|doNew)','','AUTHOR_ADMIN','cbadmin/security/login',b'0',17,'event','2017-07-06 12:14:22','2017-07-06 12:14:22',b'0','','info','','redirect','contentbox','77f094be-a444-11eb-ab6f-0290cc502ae3','*','*'),

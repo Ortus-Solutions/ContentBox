@@ -12,7 +12,7 @@ component extends="baseHandler" {
 	/**
 	 * tester
 	 */
-	function tester( event, rc, prc ) {
+	function tester( event, rc, prc ) secured="EMAIL_TEMPLATE_ADMIN" {
 		event.paramValue( "template", "" );
 
 		var bindingArgs = { "gravatarEmail": "info@ortussolutions.com" };

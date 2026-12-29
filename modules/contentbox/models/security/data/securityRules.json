@@ -182,7 +182,7 @@
     {
         "securelist": "^contentbox-admin:dashboard\\.reload",
         "roles": "",
-        "permissions": "RELOAD_MODULES",
+        "permissions": "RELOAD_MODULES,RELOAD_CACHES",
         "whitelist": "",
         "redirect": "cbadmin/security/login",
         "order": "10",
@@ -240,7 +240,7 @@
 		"allowedIPs" : "*"
     },
     {
-        "securelist": "^contentbox-admin:contentStore\\.(editor|remove|save)",
+        "securelist": "^contentbox-admin:contentStore\\.remove",
         "roles": "",
         "permissions": "CONTENTSTORE_ADMIN",
         "whitelist": "",

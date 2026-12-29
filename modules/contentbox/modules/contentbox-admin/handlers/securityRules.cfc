@@ -14,7 +14,7 @@ component extends="baseHandler" {
 		inject="coldbox:interceptor:cbsecurity@global";
 
 	// index
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="SECURITYRULES_ADMIN" {
 		// Exit Handler
 		prc.xehSaveRule = "#prc.cbAdminEntryPoint#.securityRules.save";
 		prc.xehRemoveRule = "#prc.cbAdminEntryPoint#.securityRules.remove";
@@ -42,7 +42,7 @@ component extends="baseHandler" {
 	}
 
 	// Reset Rules
-	function reset( event, rc, prc ) {
+	function reset( event, rc, prc ) secured="SECURITYRULES_ADMIN" {
 		ruleService.resetRules();
 		securityInterceptor.configure();
 		securityInterceptor.afterAspectsLoad( argumentCollection = arguments );
@@ -53,7 +53,7 @@ component extends="baseHandler" {
 	}
 
 	// Apply the security rules
-	function apply( event, rc, prc ) {
+	function apply( event, rc, prc ) secured="SECURITYRULES_ADMIN" {
 		securityInterceptor.configure();
 		securityInterceptor.afterAspectsLoad( argumentCollection = arguments );
 		cbMessageBox().info( "Security Rules Applied!" );
@@ -61,7 +61,7 @@ component extends="baseHandler" {
 	}
 
 	// change order for all rules
-	function changeOrder( event, rc, prc ) {
+	function changeOrder( event, rc, prc ) secured="SECURITYRULES_ADMIN" {
 		event.paramValue( "tableID", "rules" ).paramValue( "newRulesOrder", "" );
 		// decode + cleanup incoming rules data
 		// We replace _ to - due to the js plugin issue of not liking dashes
@@ -111,7 +111,7 @@ component extends="baseHandler" {
 	}
 
 	// editor
-	function editor( event, rc, prc ) {
+	function editor( event, rc, prc ) secured="SECURITYRULES_ADMIN" {
 		// tab
 		prc.tabSystem = true;
 		prc.tabSystem_securityRules = true;
@@ -130,7 +130,7 @@ component extends="baseHandler" {
 		event.setView( "securityRules/editor" );
 	}
 
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="SECURITYRULES_ADMIN" {
 		// populate and get content
 		prc.rule = populate( model = variables.ruleService.get( rc.ruleID ), exclude = "ruleID" );
 		// validate it
@@ -154,7 +154,7 @@ component extends="baseHandler" {
 		}
 	}
 
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="SECURITYRULES_ADMIN" {
 		event.paramValue( "ruleID", "" );
 		// check for length
 		if ( len( rc.ruleID ) ) {
