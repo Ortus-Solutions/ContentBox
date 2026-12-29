@@ -736,22 +736,19 @@ component extends="cborm.models.VirtualEntityService" singleton {
 	) {
 		// Start from the active versions: there is one per content item, so their dates can be sorted on.
 		// A content item has many versions, so it cannot be sorted by them itself.
-		var c = variables.contentVersionService
+		return variables.contentVersionService
 			.newCriteria()
 			.createAlias( "relatedContent", "content" )
-			.isTrue( "isActive" );
-
-		if ( !isNull( arguments.isPublished ) ) {
-			c.isEq( "content.isPublished", javacast( "boolean", arguments.isPublished ) );
-		}
-		if ( len( arguments.siteID ) ) {
-			c.isEq( "content.site.siteID", arguments.siteID );
-		}
-		if ( !isNull( arguments.author ) ) {
-			c.isEq( "author", arguments.author );
-		}
-
-		return c
+			.isTrue( "isActive" )
+			.when( !isNull( arguments.isPublished ), ( c ) => {
+				c.isEq( "content.isPublished", javacast( "boolean", isPublished ) );
+			} )
+			.when( len( arguments.siteID ), ( c ) => {
+				c.isEq( "content.site.siteID", siteID );
+			} )
+			.when( !isNull( arguments.author ), ( c ) => {
+				c.isEq( "author", author );
+			} )
 			.list( max = arguments.max, sortOrder = "createdDate desc" )
 			.map( ( version ) => version.getRelatedContent() );
 	}
