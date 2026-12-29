@@ -57,7 +57,7 @@ component extends="baseHandler" {
 	/**
 	 * Save groups
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="PERMISSIONS_ADMIN"{
 		// Inflate the right Permissions according to toggle pattern: permissions_id_toggle
 		rc.permissions = rc.filter(
 				function( key, value ) {
@@ -107,7 +107,7 @@ component extends="baseHandler" {
 	/**
 	 * Remove a group
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="PERMISSIONS_ADMIN"{
 		// announce event
 		announce(
 			"cbadmin_prePermissionGroupRemove",
@@ -153,7 +153,7 @@ component extends="baseHandler" {
 	/**
 	 * Export a permission group
 	 */
-	function export( event, rc, prc ) {
+	function export( event, rc, prc ) secured="PERMISSIONS_ADMIN"{
 		return variables
 			.permissionGroupService
 			.get( event.getValue( "permissionGroupID", 0 ) )
@@ -163,7 +163,7 @@ component extends="baseHandler" {
 	/**
 	 * Export all entries
 	 */
-	function exportAll( event, rc, prc ) {
+	function exportAll( event, rc, prc ) secured="PERMISSIONS_ADMIN"{
 		param rc.permissionGroupID = "";
 		// Export all or some
 		if ( len( rc.permissionGroupID ) ) {
@@ -186,7 +186,7 @@ component extends="baseHandler" {
 	/**
 	 * Import all permission groups
 	 */
-	function importAll( event, rc, prc ) {
+	function importAll( event, rc, prc ) secured="PERMISSIONS_ADMIN"{
 		event.paramValue( "importFile", "" );
 		event.paramValue( "overrideContent", false );
 		try {

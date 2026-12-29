@@ -197,7 +197,7 @@ component extends="baseHandler" {
 	/**
 	 * Export a setting
 	 */
-	function export( event, rc, prc ) {
+	function export( event, rc, prc ) secured="TOOLS_EXPORT"{
 		return variables
 			.settingsService
 			.get( event.getValue( "settingID", 0 ) )
@@ -207,7 +207,7 @@ component extends="baseHandler" {
 	/**
 	 * Export multiple settings
 	 */
-	function exportAll( event, rc, prc ) {
+	function exportAll( event, rc, prc ) secured="TOOLS_EXPORT"{
 		param rc.settingID = "";
 		// Export all or some
 		if ( len( rc.settingID ) ) {
@@ -230,7 +230,7 @@ component extends="baseHandler" {
 	/**
 	 * Import all settings from a file packet
 	 */
-	function importAll( event, rc, prc ) {
+	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		event.paramValue( "importFile", "" );
 		event.paramValue( "overrideSettings", false );
 		try {

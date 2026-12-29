@@ -40,7 +40,7 @@ component extends="baseHandler" {
 	/**
 	 * Exports a single Template
 	 */
-	function export( event, rc, prc ) {
+	function export( event, rc, prc ) secured="TOOLS_EXPORT"{
 		event.setHTTPHeader(
 				name  = "content-disposition",
 				value = "attachment; filename=#urlEncodedFormat( "template-export-" & rc.templateId & ".json" )#"
@@ -51,7 +51,7 @@ component extends="baseHandler" {
 	/**
 	 * Exports multiple selected templates
 	 */
-	function exportAll( event, rc, prc ) {
+	function exportAll( event, rc, prc ) secured="TOOLS_EXPORT"{
 		event.setHTTPHeader(
 				name  = "content-disposition",
 				value = "attachment; filename=#urlEncodedFormat( "template-export.json" )#"
@@ -70,7 +70,7 @@ component extends="baseHandler" {
 	/**
 	 * Imports a JSON file containing multiple Templates
 	 */
-	function importAll( event, rc, prc ) {
+	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		event.paramValue( "importFile", "" );
 		event.paramValue( "overrideContent", false );
 		var validationManager = getInstance( "ValidationManager@cbvalidation" );
