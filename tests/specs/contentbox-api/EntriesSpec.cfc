@@ -328,7 +328,10 @@ component extends="tests.resources.BaseApiTest" {
 											expect( event.getResponse().getData().renderedContent ).toInclude( "I am a new piece of content for the editable-entry!" );
 											expect( event.getResponse().getData().activeContent.changelog ).toInclude( "bdd test" );
 										} finally {
-											this.delete( "/cbapi/v1/sites/default/entries/#oEntry.getContentID()#" );
+											// A request needs its own setup(), or it reuses the previous one and deletes nothing
+											setup();
+											var deleted = this.delete( "/cbapi/v1/sites/default/entries/#oEntry.getContentID()#" );
+											expect( deleted.getResponse() ).toHaveStatus( 200, deleted.getResponse().getMessagesString() );
 										}
 									}
 								);
