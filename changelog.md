@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+-   [CONTENTBOX-1606](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1606) - Security hardening of the two factor enrollment actions
+-   [CONTENTBOX-1607](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1607) - Security hardening of password reset tokens and two factor codes
+-   Admin requests from signed out visitors no longer fail with cbsecurity 3.10+
+
 ## [6.3.5] - 2026-12-23
 
 ### Fixed

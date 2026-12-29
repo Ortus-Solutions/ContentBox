@@ -18,7 +18,9 @@ component extends="tests.resources.BaseTest" {
 			} );
 
 			afterEach( () => {
-				target.setIs2FactorAuth( original );
+				ormClearSession();
+		target = authorService.retrieveUserByUsername( "lmajano" );
+		target.setIs2FactorAuth( original );
 				authorService.save( target );
 				securityService.logout();
 			} );
@@ -64,6 +66,9 @@ component extends="tests.resources.BaseTest" {
 
 	private function submit( required action, string token ){
 		setup();
+		// Each request must load its own entities
+		ormClearSession();
+		getInstance( "requestStorage@cbStorages" ).delete( "contentbox_author" );
 		return this.post(
 			route  = "/cbadmin/security/twofactorEnrollment/#arguments.action#",
 			params = {
