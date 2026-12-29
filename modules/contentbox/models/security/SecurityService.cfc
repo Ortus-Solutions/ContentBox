@@ -242,6 +242,25 @@ component singleton {
 	}
 
 	/**
+	 * Generate an unguessable lowercase hex string from a random 256 bit key
+	 *
+	 * @length How many characters, up to 64
+	 */
+	string function generateSecureToken( required numeric length ) {
+		var key = binaryDecode( generateSecretKey( "AES", 256 ), "base64" );
+		return left( lCase( binaryEncode( key, "hex" ) ), arguments.length );
+	}
+
+	/**
+	 * Where a password reset token is stored
+	 *
+	 * @token The token given to the user
+	 */
+	private string function getResetTokenCacheKey( required token ) {
+		return "reset-token-#hash( arguments.token, "SHA-256" )#";
+	}
+
+	/**
 	 * This function will store a reset token in hash for the user to pickup on password resets
 	 *
 	 * @author The author to create the reset token for.
@@ -249,11 +268,10 @@ component singleton {
 	string function generateResetToken( required Author author ) {
 		var tokenTimeout = variables.settingService.getSetting( "cb_security_password_reset_expiration" );
 		// Store Security Token For X minutes
-		var token = hash(
-			arguments.author.getEmail() & arguments.author.getAuthorID() & now()
-		);
+		var token = generateSecureToken( 64 );
+		// Only the hash is stored, so reading the cache does not give a usable token
 		cache.set(
-				"reset-token-#token#",
+				getResetTokenCacheKey( token ),
 				arguments.author.getAuthorID(),
 				tokenTimeout,
 				tokenTimeout
@@ -343,7 +361,7 @@ component singleton {
 	 */
 	struct function validateResetToken( required token ) {
 		var results = { "error": false, "author": "" };
-		var cacheKey = "reset-token-#arguments.token#";
+		var cacheKey = getResetTokenCacheKey( arguments.token );
 		var authorID = cache.get( cacheKey );
 
 		// If token not found, don't reset and return back
@@ -377,7 +395,7 @@ component singleton {
 		required password
 	) {
 		var results = { "error": false, "messages": "" };
-		var cacheKey = "reset-token-#arguments.token#";
+		var cacheKey = getResetTokenCacheKey( arguments.token );
 		var authorID = cache.get( cacheKey );
 
 		// If token not found, don't reset and return back
