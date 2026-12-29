@@ -119,7 +119,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Import pages
 	 */
-	function importAll( event, rc, prc ){
+	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		arguments.relocateTo = prc.xehPages;
 		super.importAll( argumentCollection = arguments );
 	}

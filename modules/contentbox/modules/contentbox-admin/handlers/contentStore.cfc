@@ -115,7 +115,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Import content store items
 	 */
-	function importAll( event, rc, prc ){
+	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		arguments.relocateTo = prc.xehContentStore;
 		super.importAll( argumentCollection = arguments );
 	}

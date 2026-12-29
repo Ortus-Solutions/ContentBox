@@ -154,12 +154,12 @@ component extends="baseHandler" {
 	}
 
 	// Export Entry
-	function export( event, rc, prc ){
+	function export( event, rc, prc ) secured="TOOLS_EXPORT"{
 		return variables.ruleService.get( event.getValue( "ruleID", 0 ) ).getMemento();
 	}
 
 	// Export All Entries
-	function exportAll( event, rc, prc ){
+	function exportAll( event, rc, prc ) secured="TOOLS_EXPORT"{
 		param rc.securityRuleID = "";
 		// Export all or some
 		if ( len( rc.securityRuleID ) ) {
@@ -174,7 +174,7 @@ component extends="baseHandler" {
 	}
 
 	// import entries
-	function importAll( event, rc, prc ){
+	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		event.paramValue( "importFile", "" );
 		event.paramValue( "overrideContent", false );
 		try {

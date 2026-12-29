@@ -122,7 +122,7 @@ component extends="baseHandler" {
 	/**
 	 * Export a site
 	 */
-	function export( event, rc, prc ){
+	function export( event, rc, prc ) secured="TOOLS_EXPORT"{
 		// Set a high timeout for long exports
 		setting requestTimeout="9999";
 		return variables.siteService.get( event.getValue( "siteID", 0 ) ).getMemento( profile: "export" );
@@ -131,7 +131,7 @@ component extends="baseHandler" {
 	/**
 	 * Export all sites
 	 */
-	function exportAll( event, rc, prc ){
+	function exportAll( event, rc, prc ) secured="TOOLS_EXPORT"{
 		// Set a high timeout for long exports
 		setting requestTimeout="9999";
 		return variables.siteService.getAllForExport();
@@ -140,7 +140,7 @@ component extends="baseHandler" {
 	/**
 	 * Import sites
 	 */
-	function importAll( event, rc, prc ){
+	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		event.paramValue( "importFile", "" );
 		event.paramValue( "overrideContent", false );
 		try {

@@ -284,14 +284,14 @@ component extends="baseHandler" {
 	 *
 	 * @return json,xml
 	 */
-	function export( event, rc, prc ){
+	function export( event, rc, prc ) secured="TOOLS_EXPORT"{
 		return variables.menuService.get( rc.menuID ).getMemento( profile: "export" );
 	}
 
 	/**
 	 * Export Multiple menus
 	 */
-	function exportAll( event, rc, prc ){
+	function exportAll( event, rc, prc ) secured="TOOLS_EXPORT"{
 		// Set a high timeout for long exports
 		setting requestTimeout="9999";
 		param rc.menuID       = "";
@@ -310,7 +310,7 @@ component extends="baseHandler" {
 	/**
 	 * Import menu from json data
 	 */
-	function importAll( event, rc, prc ){
+	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		event.paramValue( "importFile", "" ).paramValue( "overrideContent", false );
 		try {
 			if ( len( rc.importFile ) and fileExists( rc.importFile ) ) {

@@ -82,7 +82,7 @@ component extends="baseHandler" {
 	/**
 	 * Issue a global password reset for all users in the system.
 	 */
-	function doGlobalPasswordReset( event, rc, prc ){
+	function doGlobalPasswordReset( event, rc, prc ) secured="AUTHOR_ADMIN"{
 		// announce event
 		announce( "cbadmin_onGlobalPasswordReset" );
 		// Get All Authors and reset the heck out of all of them.
@@ -722,7 +722,7 @@ component extends="baseHandler" {
 	/**
 	 * Export a user
 	 */
-	function export( event, rc, prc ){
+	function export( event, rc, prc ) secured="AUTHOR_ADMIN"{
 		return variables.authorService
 			.get( event.getValue( "authorID", 0 ) )
 			.getMemento( includes: "permissions,permissionGroups,isPasswordReset,is2FactorAuth" );
@@ -731,7 +731,7 @@ component extends="baseHandler" {
 	/**
 	 * Export multiple users
 	 */
-	function exportAll( event, rc, prc ){
+	function exportAll( event, rc, prc ) secured="AUTHOR_ADMIN"{
 		// Set a high timeout for long exports
 		setting requestTimeout="9999";
 		param rc.authorID     = "";
@@ -752,7 +752,7 @@ component extends="baseHandler" {
 	/**
 	 * Import all users
 	 */
-	function importAll( event, rc, prc ){
+	function importAll( event, rc, prc ) secured="AUTHOR_ADMIN"{
 		event.paramValue( "importFile", "" );
 		event.paramValue( "overrideContent", false );
 		try {
