@@ -166,7 +166,12 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" singlet
 		transaction {
 			// Clear out relationships
 			arguments.author.clearPermissions();
-			arguments.author.clearPermissionGroups();
+			// The group owns the link table, so unlink from that side. Loop a copy since the list shrinks
+			if ( arguments.author.hasPermissionGroup() ) {
+				for ( var group in arraySlice( arguments.author.getPermissionGroups(), 1 ) ) {
+					arguments.author.removePermissionGroup( group );
+				}
+			}
 
 			// send for deletion
 			super.delete( arguments.author );
