@@ -60,7 +60,7 @@ component extends="tests.resources.BaseTest" {
 
 			it( "still lets an Administrator import and export", () => {
 				var administrator = authorService.retrieveUserByUsername( "lmajano" );
-				for ( var target in [ "tools.exporter", "tools.importer", "authors.importAll", "pages.importAll" ] ) {
+				for ( var target in [ "tools.doCBImport", "authors.importAll", "pages.importAll", "permissionGroups.importAll" ] ) {
 					expect( isBlocked( target, administrator ) ).toBeFalse( target );
 				}
 			} );
