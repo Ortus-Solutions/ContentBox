@@ -174,7 +174,7 @@ component extends="baseHandler" {
 	/**
 	 * Export a category
 	 */
-	function export( event, rc, prc ) {
+	function export( event, rc, prc ) secured="TOOLS_EXPORT"{
 		return variables
 			.categoryService
 			.get( event.getValue( "categoryID", 0 ) )
@@ -184,7 +184,7 @@ component extends="baseHandler" {
 	/**
 	 * Export all categories
 	 */
-	function exportAll( event, rc, prc ) {
+	function exportAll( event, rc, prc ) secured="TOOLS_EXPORT"{
 		param rc.categoryID = "";
 		// Export all or some
 		if ( len( rc.categoryID ) ) {
@@ -207,7 +207,7 @@ component extends="baseHandler" {
 	/**
 	 * Import all categories
 	 */
-	function importAll( event, rc, prc ) {
+	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		event.paramValue( "importFile", "" );
 		event.paramValue( "overrideContent", false );
 		try {
