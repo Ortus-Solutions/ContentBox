@@ -1,7 +1,7 @@
 /**
  * Image Editor
  */
-component extends="coldbox.system.EventHandler" {
+component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 	property name="cb" inject="CBHelper@contentbox";
 
 	/**

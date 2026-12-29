@@ -4,7 +4,7 @@
  * www.ortussolutions.com/products/contentbox
  * ---
  * Sets up a fresh ContentBox installation: the administrator, the default site, the
- * global settings and the security rules. It replaces the old web installer and is
+ * global settings. It replaces the old web installer and is
  * used by the CLI (`contentbox setup`), by the environment variables at boot (Docker,
  * Express, WAR) and by any code that needs to provision ContentBox.
  *
@@ -18,7 +18,6 @@ component accessors="true" singleton {
 	property name="authorService" inject="authorService@contentbox";
 	property name="settingService" inject="settingService@contentbox";
 	property name="roleService" inject="roleService@contentbox";
-	property name="securityRuleService" inject="securityRuleService@contentbox";
 	property name="coldbox" inject="coldbox";
 	property name="log" inject="logbox:logger:{this}";
 
@@ -116,8 +115,6 @@ component accessors="true" singleton {
 			var author = createAuthor( opts );
 			var site   = createSite( opts );
 			createSettings( opts );
-			// Global security rules, from data/securityRules.json
-			variables.securityRuleService.resetRules();
 			// ContentBox is now online, this must stay the last write
 			variables.settingService.activateCB();
 		}

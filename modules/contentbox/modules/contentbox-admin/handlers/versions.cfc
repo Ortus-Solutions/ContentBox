@@ -110,7 +110,7 @@ component extends="baseHandler" {
 	/**
 	 * Remove permanently a version
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="VERSIONS_DELETE" {
 		var results = { "ERROR": false, "MESSAGES": "" };
 		event.paramValue( "versionID", "" );
 
@@ -141,7 +141,7 @@ component extends="baseHandler" {
 	/**
 	 * Rollback a version
 	 */
-	function rollback( event, rc, prc ) {
+	function rollback( event, rc, prc ) secured="VERSIONS_ROLLBACK" {
 		var results = { "ERROR": false, "MESSAGES": "" };
 		event.paramValue( "revertID", "" );
 		// get version

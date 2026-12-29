@@ -33,7 +33,7 @@ component extends="baseHandler" {
 	/**
 	 * Menu Manager index
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="MENUS_ADMIN" {
 		// exit Handlers
 		prc.xehMenuSave = "#prc.cbAdminEntryPoint#.menus.save";
 		prc.xehMenuExportAll = "#prc.cbAdminEntryPoint#.menus.exportAll";
@@ -105,7 +105,7 @@ component extends="baseHandler" {
 	/**
 	 * Show Editor
 	 */
-	function editor( event, rc, prc ) {
+	function editor( event, rc, prc ) secured="MENUS_ADMIN" {
 		event.paramValue( "menuID", 0 );
 		// get new or persisted
 		prc.menuItems = "";
@@ -138,7 +138,7 @@ component extends="baseHandler" {
 	 *
 	 * @return The rendered menu item
 	 */
-	function createMenuItem( event, rc, prc ) {
+	function createMenuItem( event, rc, prc ) secured="MENUS_ADMIN" {
 		prc.provider = menuItemService.getProvider( arguments.rc.type );
 		// get new or persisted
 		var args = {
@@ -176,7 +176,7 @@ component extends="baseHandler" {
 	 *
 	 * @return html
 	 */
-	function menuTable( event, rc, prc ) {
+	function menuTable( event, rc, prc ) secured="MENUS_ADMIN" {
 		// params
 		event.paramValue( "searchMenu", "" ).paramValue(
 				"isFiltering",
@@ -204,7 +204,7 @@ component extends="baseHandler" {
 	/**
 	 * Save Menu
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="MENUS_ADMIN" {
 		event
 			.paramValue( "slug", "" )
 			.paramValue( "title", "" )
@@ -240,7 +240,7 @@ component extends="baseHandler" {
 	 *
 	 * @return text
 	 */
-	function preview( event, rc, prc ) {
+	function preview( event, rc, prc ) secured="MENUS_ADMIN" {
 		event
 			.paramValue( "slug", "" )
 			.paramValue( "title", "" )
@@ -263,7 +263,7 @@ component extends="baseHandler" {
 	/**
 	 * Remove a menu
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="MENUS_ADMIN" {
 		// params
 		event.paramValue( "menuID", "" );
 

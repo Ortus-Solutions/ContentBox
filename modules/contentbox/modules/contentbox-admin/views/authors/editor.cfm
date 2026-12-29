@@ -95,11 +95,13 @@
 							<a href="##preferences" data-toggle="tab" class="nav-link">
 								<i class="fa fa-briefcase fa-lg"></i> Preferences</a>
 						</li>
-						<li class="nav-item">
-							<a href="##permissions" onclick="loadPermissions();" data-toggle="tab" class="nav-link">
-								<i class="fas fa-user-shield fa-lg"></i> Permissions
-							</a>
-						</li>
+						<cfif prc.oCurrentAuthor.hasPermission( "AUTHOR_ADMIN" )>
+							<li class="nav-item">
+								<a href="##permissions" onclick="loadPermissions();" data-toggle="tab" class="nav-link">
+									<i class="fas fa-user-shield fa-lg"></i> Permissions
+								</a>
+							</li>
+						</cfif>
 						<cfif prc.oCurrentAuthor.hasPermission( "ENTRIES_ADMIN,ENTRIES_EDITOR,PAGES_ADMIN,PAGES_EDITOR,CONTENTSTORE_ADMIN,CONTENTSTORE_EDITOR" )>
 						<li class="nav-item">
 							<a href="##latestEdits" data-toggle="tab" class="nav-link">
@@ -132,7 +134,9 @@
 						#view( view="authors/editor/preferences", prePostExempt=true )#
 
 						<!--- Permissions --->
-						#view( view="authors/editor/permissions", prePostExempt=true )#
+						<cfif prc.oCurrentAuthor.hasPermission( "AUTHOR_ADMIN" )>
+							#view( view="authors/editor/permissions", prePostExempt=true )#
+						</cfif>
 
 						<cfif prc.oCurrentAuthor.hasPermission( "ENTRIES_ADMIN,ENTRIES_EDITOR,PAGES_ADMIN,PAGES_EDITOR,CONTENTSTORE_ADMIN,CONTENTSTORE_EDITOR" )>
 							<!--- Latest Edits --->

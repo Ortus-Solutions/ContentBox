@@ -26,7 +26,7 @@ component extends="baseHandler" {
 	/**
 	 * Show sites
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="SITES_ADMIN" {
 		// Exit Handler
 		prc.xehSiteRemove = "#prc.cbAdminEntryPoint#.sites.remove";
 		prc.xehSiteEditor = "#prc.cbAdminEntryPoint#.sites.editor";
@@ -47,7 +47,7 @@ component extends="baseHandler" {
 	/**
 	 * Site Editor
 	 */
-	function editor( event, rc, prc ) {
+	function editor( event, rc, prc ) secured="SITES_ADMIN" {
 		// tab
 		prc.tabSystem_sites = true;
 		// get new or persisted
@@ -79,7 +79,7 @@ component extends="baseHandler" {
 	/**
 	 * Save a Site
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="SITES_ADMIN" {
 		// populate and get content
 		prc.site = populate( model = variables.siteService.get( rc.siteID ), exclude = "siteID" );
 		// validate it
@@ -106,7 +106,7 @@ component extends="baseHandler" {
 	/**
 	 * Remove a site
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="SITES_ADMIN" {
 		// Get requested site to remove
 		var oSite = variables.siteService.get( rc.siteID );
 		// announce event

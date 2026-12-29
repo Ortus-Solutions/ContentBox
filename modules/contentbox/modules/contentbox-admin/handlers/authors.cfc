@@ -74,7 +74,7 @@ component extends="baseHandler" {
 	 *
 	 * @return html
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="AUTHOR_ADMIN" {
 		// View all tab
 		prc.tabUsers_manage = true;
 
@@ -130,7 +130,7 @@ component extends="baseHandler" {
 	 *
 	 * @return html
 	 */
-	function indexTable( event, rc, prc ) {
+	function indexTable( event, rc, prc ) secured="AUTHOR_ADMIN" {
 		// paging
 		event
 			.paramValue( "page", 1 )
@@ -255,7 +255,7 @@ component extends="baseHandler" {
 	/**
 	 * Issue a password reset for the user
 	 */
-	function doPasswordReset( event, rc, prc ) {
+	function doPasswordReset( event, rc, prc ) secured="AUTHOR_ADMIN" {
 		event.paramValue( "editing", false );
 
 		// get new or persisted author
@@ -290,7 +290,7 @@ component extends="baseHandler" {
 	 * New author wizard
 	 * You must have the AUTHOR_ADMIN permission to execute
 	 */
-	function new( event, rc, prc ) {
+	function new( event, rc, prc ) secured="AUTHOR_ADMIN" {
 		// exit handlers
 		prc.xehAuthorsave = "#prc.cbAdminEntryPoint#.authors.doNew";
 		prc.xehUsernameCheck = "#prc.cbAdminEntryPoint#.authors.usernameCheck";
@@ -315,7 +315,7 @@ component extends="baseHandler" {
 	 * Create a new user in the system
 	 * You must have the AUTHOR_ADMIN permission to execute
 	 */
-	function doNew( event, rc, prc ) {
+	function doNew( event, rc, prc ) secured="AUTHOR_ADMIN" {
 		// Get new author with defaults
 		var oAuthor = authorService.new(
 				properties = {
@@ -684,7 +684,7 @@ component extends="baseHandler" {
 	/**
 	 * Remove a user
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="AUTHOR_ADMIN" {
 		event.paramValue( "targetAuthorID", 0 );
 
 		var oAuthor = variables.authorService.get( rc.targetAuthorID );
@@ -714,7 +714,7 @@ component extends="baseHandler" {
 	/**
 	 * Display permissions tab
 	 */
-	function permissions( event, rc, prc ) {
+	function permissions( event, rc, prc ) secured="AUTHOR_ADMIN" {
 		// exit Handlers
 		prc.xehPermissionRemove = "#prc.cbAdminEntryPoint#.authors.removePermission";
 		prc.xehPermissionSave = "#prc.cbAdminEntryPoint#.authors.savePermission";
@@ -736,7 +736,7 @@ component extends="baseHandler" {
 	/**
 	 * Save permission to the author and gracefully end.
 	 */
-	function savePermission( event, rc, prc ) {
+	function savePermission( event, rc, prc ) secured="AUTHOR_ADMIN" {
 		var oAuthor = authorService.get( rc.authorID );
 		var oPermission = permissionService.get( rc.permissionID );
 
@@ -755,7 +755,7 @@ component extends="baseHandler" {
 	 *
 	 * @return json
 	 */
-	function removePermission( event, rc, prc ) {
+	function removePermission( event, rc, prc ) secured="AUTHOR_ADMIN" {
 		var oAuthor = authorService.get( rc.authorID );
 		var oPermission = permissionService.get( rc.permissionID );
 
@@ -772,7 +772,7 @@ component extends="baseHandler" {
 	 *
 	 * @return json
 	 */
-	function savePermissionGroup( event, rc, prc ) {
+	function savePermissionGroup( event, rc, prc ) secured="AUTHOR_ADMIN" {
 		var oAuthor = authorService.get( rc.authorID );
 		var oGroup = permissionGroupService.get( rc.permissionGroupID );
 
@@ -792,7 +792,7 @@ component extends="baseHandler" {
 	 *
 	 * @return json
 	 */
-	function removePermissionGroup( event, rc, prc ) {
+	function removePermissionGroup( event, rc, prc ) secured="AUTHOR_ADMIN" {
 		var oAuthor = authorService.get( rc.authorID );
 		var oGroup = permissionGroupService.get( rc.permissionGroupID );
 

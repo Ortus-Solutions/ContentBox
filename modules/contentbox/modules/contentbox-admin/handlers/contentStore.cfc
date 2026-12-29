@@ -68,7 +68,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Change the status of many content objects
 	 */
-	function bulkStatus( event, rc, prc ) {
+	function bulkStatus( event, rc, prc ) secured="CONTENTSTORE_ADMIN,CONTENTSTORE_EDITOR" {
 		arguments.relocateTo = prc.xehContentStore;
 		super.bulkStatus( argumentCollection = arguments );
 	}
@@ -76,7 +76,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Show the editor
 	 */
-	function editor( event, rc, prc ) {
+	function editor( event, rc, prc ) secured="CONTENTSTORE_ADMIN,CONTENTSTORE_EDITOR" {
 		// Super size it
 		super.editor( argumentCollection = arguments );
 	}
@@ -84,7 +84,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Save a new content store item
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="CONTENTSTORE_ADMIN,CONTENTSTORE_EDITOR" {
 		arguments.adminPermission = "CONTENTSTORE_ADMIN,CONTENTSTORE_EDITOR";
 		arguments.relocateTo = prc.xehContentStore;
 		super.save( argumentCollection = arguments );
@@ -93,7 +93,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Clone a content store item
 	 */
-	function clone( event, rc, prc ) {
+	function clone( event, rc, prc ) secured="CONTENTSTORE_ADMIN,CONTENTSTORE_EDITOR" {
 		arguments.relocateTo = prc.xehContentStore;
 		super.clone( argumentCollection = arguments );
 	}
@@ -101,7 +101,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Remove a content store item
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="CONTENTSTORE_ADMIN" {
 		arguments.relocateTo = prc.xehContentStore;
 		super.remove( argumentCollection = arguments );
 	}
@@ -109,7 +109,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Editor selector for contentstore UI
 	 */
-	function editorSelector( event, rc, prc ) {
+	function editorSelector( event, rc, prc ) secured="PAGES_ADMIN,PAGES_EDITOR,ENTRIES_ADMIN,ENTRIES_EDITOR,CONTENTSTORE_ADMIN,CONTENTSTORE_EDITOR" {
 		// Sorting
 		arguments.sortOrder = "createdDate asc";
 		// Supersize me
@@ -122,6 +122,13 @@ component extends="baseContentHandler" {
 	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		arguments.relocateTo = prc.xehContentStore;
 		super.importAll( argumentCollection = arguments );
+	}
+
+	/**
+	 * Change the display order
+	 */
+	function changeOrder( event, rc, prc ) secured="CONTENTSTORE_ADMIN" {
+		super.changeOrder( argumentCollection = arguments );
 	}
 
 }

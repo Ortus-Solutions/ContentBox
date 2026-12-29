@@ -217,7 +217,7 @@ component extends="baseHandler" {
 	 *
 	 * @return html
 	 */
-	function latestLogins( event, rc, prc ) {
+	function latestLogins( event, rc, prc ) secured="SYSTEM_AUTH_LOGS" {
 		prc.lastLogins = loginTrackerService.getLastLogins( max = prc.cbsettings.cb_security_blocktime );
 		event.setView( view = "dashboard/latestLogins", layout = "ajax" );
 	}
@@ -227,7 +227,20 @@ component extends="baseHandler" {
 	 *
 	 * @return relocation if synchronous, json if ajax
 	 */
-	function reload( event, rc, prc ) {
+	function reload( event, rc, prc ) secured="RELOAD_MODULES,RELOAD_CACHES" {
+		// Reloading the application or the ORM takes more than clearing caches
+		var needed = listFindNoCase( "app,orm", rc.targetModule ?: "" ) ? "RELOAD_MODULES" : "RELOAD_CACHES";
+		if ( !prc.oCurrentAuthor.hasPermission( needed ) ) {
+			var denied = "You need the #needed# permission to do that";
+			if ( event.isAjax() ) {
+				event.renderData( type = "json", data = { error : true, executed : false, messages : denied } );
+				return;
+			}
+			cbMessageBox().error( denied );
+			relocate( prc.xehDashboard );
+			return;
+		}
+
 		try {
 			switch ( rc.targetModule ) {
 				// reload application

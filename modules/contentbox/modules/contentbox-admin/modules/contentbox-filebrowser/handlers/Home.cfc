@@ -5,7 +5,7 @@
  * ---
  * This is the main controller of events for the filebrowser
  */
-component extends="cbadmin.handlers.baseHandler" {
+component extends="cbadmin.handlers.baseHandler" secured="MEDIAMANAGER_ADMIN" {
 	// DI
 	property name="cookieStorage" inject="cookieStorage@cbStorages";
 

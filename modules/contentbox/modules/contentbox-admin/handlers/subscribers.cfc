@@ -26,7 +26,7 @@ component extends="baseHandler" {
 	}
 
 	// index
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		prc.maxCommentSubscriptions = 4;
 		// queries for view
 		prc.topCommentSubscriptions = commentSubscriptionService.getGroupedSubscriptions( max = prc.maxCommentSubscriptions );

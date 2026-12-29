@@ -63,42 +63,28 @@ component extends="cborm.models.VirtualEntityService" singleton {
 	}
 
 	/**
-	 * Get all rules in firing order
+	 * Get all the active rules in firing order, this is what the firewall loads
 	 */
 	query function getSecurityRules() {
-		return list( sortOrder = "order asc", asQuery = true );
+		return list(
+			criteria  = { "isDeleted" : false },
+			sortOrder = "order asc",
+			asQuery   = true
+		);
 	}
 
 	/**
-	 * Reset rules to factory shipping standards, this will remove all rules also
+	 * Get all the active rule objects in firing order
 	 */
-	any function resetRules() {
-		transaction {
-			// Get rules path
-			var rulesPath = getDirectoryFromPath( getMetadata( this ).path ) & "data/securityRules.json";
-			// remove all rules first
-			// var q = new query(sql="delete from cb_securityRule" ).execute();
-			deleteAll( transactional = false );
-			// now re-create them
-			var securityRules = deserializeJSON( fileRead( rulesPath ) );
-			// iterate over array
-			for ( var thisRule in securityRules ) {
-				if ( structKeyExists( thisRule, "ruleID" ) ) {
-					structDelete( thisRule, "ruleID" );
-				}
-				var oRule = new( properties = thisRule );
-				save( entity = oRule, transactional = false );
-			}
-		}
-
-		return this;
+	array function getActiveRules() {
+		return findAllWhere( criteria = { "isDeleted" : false }, sortOrder = "order asc" );
 	}
 
 	/**
 	 * Get all data prepared for export
 	 */
 	array function getAllForExport() {
-		return getAll().map(
+		return getActiveRules().map(
 				function( thisItem ) {
 					return thisItem.getMemento( profile = "export" );
 				}

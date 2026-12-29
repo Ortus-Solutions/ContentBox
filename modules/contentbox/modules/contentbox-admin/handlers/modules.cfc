@@ -28,7 +28,7 @@ component extends="baseHandler" {
 	/**
 	 * Build Module Links
 	 */
-	function buildModuleLink( event, rc, prc ) {
+	function buildModuleLink( event, rc, prc ) secured="MODULES_ADMIN" {
 		return cb.buildModuleLink(
 				module      = event.getValue( "module", "" ),
 				linkTo      = event.getValue( "moduleEvent", "" ),
@@ -40,7 +40,7 @@ component extends="baseHandler" {
 	 * proxy a call to a module, all module calls are supposed to return content
 	 * This is used to proxy /cbadmin/{module} type of calls
 	 */
-	function execute( event, rc, prc ) {
+	function execute( event, rc, prc ) secured="MODULES_ADMIN" {
 		event
 			.paramValue( "moduleEntryPoint", "" )
 			.paramValue( "moduleHandler", "" )
@@ -101,7 +101,7 @@ component extends="baseHandler" {
 	/**
 	 * Module Manager
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="MODULES_ADMIN" {
 		// exit Handlers
 		prc.xehModuleRemove = "#prc.cbAdminEntryPoint#.modules.remove";
 		prc.xehModuleUpload = "#prc.cbAdminEntryPoint#.modules.upload";
@@ -130,7 +130,7 @@ component extends="baseHandler" {
 	/**
 	 * Activate a module
 	 */
-	function activate( event, rc, prc ) {
+	function activate( event, rc, prc ) secured="MODULES_ADMIN" {
 		variables.moduleService.activateModule( rc.moduleName );
 		cbMessageBox().info( "Modules Activated, woohoo!" );
 		relocate( prc.xehModules );
@@ -139,7 +139,7 @@ component extends="baseHandler" {
 	/**
 	 * Deactivate a module
 	 */
-	function deactivate( event, rc, prc ) {
+	function deactivate( event, rc, prc ) secured="MODULES_ADMIN" {
 		variables.moduleService.deactivateModule( rc.moduleName );
 		cbMessageBox().info( "Modules Deactivated!" );
 		relocate( prc.xehModules );
@@ -148,7 +148,7 @@ component extends="baseHandler" {
 	/**
 	 * Reset all modules
 	 */
-	function reset( event, rc, prc ) {
+	function reset( event, rc, prc ) secured="MODULES_ADMIN" {
 		variables.moduleService.resetModules();
 		cbMessageBox().info( "Modules Reset!" );
 		relocate( prc.xehModules );
@@ -157,7 +157,7 @@ component extends="baseHandler" {
 	/**
 	 * Rescan all modules
 	 */
-	function rescan( event, rc, prc ) {
+	function rescan( event, rc, prc ) secured="MODULES_ADMIN" {
 		variables.moduleService.startup();
 		cbMessageBox().info( "Modules Rescaned and Revamped!" );
 		relocate( prc.xehModules );
@@ -166,7 +166,7 @@ component extends="baseHandler" {
 	/**
 	 * Remove a module
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="MODULES_ADMIN" {
 		variables.moduleService.deleteModule( rc.moduleName );
 		cbMessageBox().info( "Module Removed Forever!" );
 		relocate( prc.xehModules );

@@ -5,7 +5,7 @@
  * ---
  * Manage roles
  */
-component extends="baseHandler" {
+component extends="baseHandler" secured="SYSTEM_TAB" {
 	// Dependencies
 	property name="roleService" inject="roleService@contentbox";
 
@@ -38,7 +38,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="ROLES_ADMIN" {
 		// exit Handlers
 		prc.xehRoleRemove = "#prc.cbAdminEntryPoint#.roles.remove";
 		prc.xehRoleEditor = "#prc.cbAdminEntryPoint#.roles.editor";
@@ -63,7 +63,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="ROLES_ADMIN" {
 		// Inflate the right Permissions according to toggle pattern: permissions_id_toggle
 		rc.permissions = rc.filter(
 				function( key, value ) {
@@ -120,7 +120,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="ROLES_ADMIN" {
 		// announce event
 		announce( "cbadmin_preRoleRemove", { roleID: rc.roleID } );
 
@@ -145,7 +145,7 @@ component extends="baseHandler" {
 	/**
 	 * Create or Edit Roles
 	 */
-	function editor( event, rc, prc ) {
+	function editor( event, rc, prc ) secured="ROLES_ADMIN" {
 		param rc.roleId = 0;
 		// Get or fail
 		if ( isNull( prc.oRole ) ) {

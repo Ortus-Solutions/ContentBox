@@ -74,7 +74,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Change the status of many content objects
 	 */
-	function bulkStatus( event, rc, prc ) {
+	function bulkStatus( event, rc, prc ) secured="ENTRIES_ADMIN,ENTRIES_EDITOR" {
 		arguments.relocateTo = prc.xehEntries;
 		super.bulkStatus( argumentCollection = arguments );
 	}
@@ -82,7 +82,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Show the editor
 	 */
-	function editor( event, rc, prc ) {
+	function editor( event, rc, prc ) secured="ENTRIES_ADMIN,ENTRIES_EDITOR" {
 		// Super size it
 		super.editor( argumentCollection = arguments );
 	}
@@ -90,7 +90,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Save an entry
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="ENTRIES_ADMIN,ENTRIES_EDITOR" {
 		arguments.adminPermission = "ENTRIES_ADMIN,ENTRIES_EDITOR";
 		arguments.relocateTo = prc.xehEntries;
 		super.save( argumentCollection = arguments );
@@ -99,7 +99,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Clone an entry
 	 */
-	function clone( event, rc, prc ) {
+	function clone( event, rc, prc ) secured="ENTRIES_ADMIN,ENTRIES_EDITOR" {
 		arguments.relocateTo = prc.xehEntries;
 		super.clone( argumentCollection = arguments );
 	}
@@ -107,7 +107,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Remove an entry
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="ENTRIES_ADMIN" {
 		arguments.relocateTo = prc.xehEntries;
 		super.remove( argumentCollection = arguments );
 	}
@@ -115,7 +115,7 @@ component extends="baseContentHandler" {
 	/**
 	 * Editor selector for entries UI
 	 */
-	function editorSelector( event, rc, prc ) {
+	function editorSelector( event, rc, prc ) secured="PAGES_ADMIN,PAGES_EDITOR,ENTRIES_ADMIN,ENTRIES_EDITOR,CONTENTSTORE_ADMIN,CONTENTSTORE_EDITOR" {
 		// Sorting
 		arguments.sortOrder = "publishedDate asc";
 		// Supersize me
@@ -128,6 +128,13 @@ component extends="baseContentHandler" {
 	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		arguments.relocateTo = prc.xehEntries;
 		super.importAll( argumentCollection = arguments );
+	}
+
+	/**
+	 * Change the display order
+	 */
+	function changeOrder( event, rc, prc ) secured="ENTRIES_ADMIN" {
+		super.changeOrder( argumentCollection = arguments );
 	}
 
 }

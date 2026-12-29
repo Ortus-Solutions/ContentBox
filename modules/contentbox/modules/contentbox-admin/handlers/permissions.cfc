@@ -5,7 +5,7 @@
  * ---
  * Manage Permissions
  */
-component extends="baseHandler" {
+component extends="baseHandler" secured="SYSTEM_TAB" {
 	// Dependencies
 	property name="permissionService" inject="permissionService@contentbox";
 
@@ -36,7 +36,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function index( event, rc, prc ) {
+	function index( event, rc, prc ) secured="PERMISSIONS_ADMIN" {
 		// exit Handlers
 		prc.xehPermissionRemove = "#prc.cbAdminEntryPoint#.permissions.remove";
 		prc.xehPermissionSave = "#prc.cbAdminEntryPoint#.permissions.save";
@@ -59,7 +59,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function save( event, rc, prc ) {
+	function save( event, rc, prc ) secured="PERMISSIONS_ADMIN" {
 		// UCASE permission
 		rc.permission = uCase( rc.permission );
 		// populate and get
@@ -94,7 +94,7 @@ component extends="baseHandler" {
 	 * @rc
 	 * @prc
 	 */
-	function remove( event, rc, prc ) {
+	function remove( event, rc, prc ) secured="PERMISSIONS_ADMIN" {
 		// announce event
 		announce(
 			"cbadmin_prePermissionRemove",
