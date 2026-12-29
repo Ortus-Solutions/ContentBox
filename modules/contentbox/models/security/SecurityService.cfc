@@ -125,11 +125,32 @@ component singleton {
 		arguments.author.setLoggedIn( true );
 		// Store for the duration of the request, API mode
 		variables.requestStorage.set( variables.AUTHOR_KEY, arguments.author );
+		// A full login replaces any half finished one
+		variables.cacheStorage.delete( "passwordVerifiedAuthorID" );
 		// Store on the long-lived cache for HTML mode, only when explicitly requested
 		if ( arguments.persistSession ) {
 			variables.cacheStorage.set( "loggedInAuthorID", arguments.author.getAuthorID() );
 		}
 		return arguments.author;
+	}
+
+	/**
+	 * Remember, server side, that this visitor passed the password check but is not logged in yet
+	 *
+	 * @author The author whose password was verified
+	 */
+	SecurityService function setPasswordVerified( required author ) {
+		variables.cacheStorage.set( "passwordVerifiedAuthorID", arguments.author.getAuthorID() );
+		return this;
+	}
+
+	/**
+	 * Did this visitor pass the password check for this author
+	 *
+	 * @author The author to check
+	 */
+	boolean function isPasswordVerified( required author ) {
+		return variables.cacheStorage.get( "passwordVerifiedAuthorID", "" ) == arguments.author.getAuthorID();
 	}
 
 	/**

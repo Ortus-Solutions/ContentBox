@@ -3,6 +3,9 @@
  */
 component extends="baseHandler" {
 
+	// Only accept state changes over POST
+	this.allowedMethods = { "process" : "POST", "unenroll" : "POST" };
+
 	/**
 	 * Executes before all handler actions
 	 */
@@ -44,6 +47,10 @@ component extends="baseHandler" {
 	 * Force Enrollment Form
 	 */
 	function forceEnrollment( event, rc, prc ) {
+		if ( !canEnroll( prc ) ) {
+			return denyAccess( prc );
+		}
+
 		// If not relocation URL set, default to editor
 		if ( !rc.relocationURL.len() ) {
 			rc.relocationURL = event.buildLink(
@@ -59,11 +66,11 @@ component extends="baseHandler" {
 	 * Process an enrollment for a user.
 	 */
 	any function process( event, rc, prc ) {
-		// Given a logged in user, make sure they are the same
-		if ( prc.oCurrentAuthor.isLoaded() && prc.oCurrentAuthor.getAuthorID() != prc.oAuthor.getAuthorID() ) {
-			messagebox.warn( cb.r( "twofactor.illegalAuthorEnrollment@security" ) );
-			relocate( "#prc.cbAdminEntryPoint#.dashboard" );
-			return;
+		if ( !canEnroll( prc ) ) {
+			return denyAccess( prc );
+		}
+		if ( !csrfVerify( event.getValue( "_csrftoken", "" ) ) ) {
+			return denyAccess( prc, "messages.invalid_token@security" );
 		}
 
 		// Save Provider Preferences
@@ -103,11 +110,44 @@ component extends="baseHandler" {
 	 * Un-enroll an author from two factor authentication
 	 */
 	function unenroll( event, rc, prc ) {
+		var isSelf = prc.oCurrentAuthor.isLoggedIn() && prc.oCurrentAuthor.getAuthorID() == prc.oAuthor.getAuthorID();
+		var isUserAdmin = prc.oCurrentAuthor.isLoggedIn() && prc.oCurrentAuthor.hasPermission( "AUTHOR_ADMIN" );
+		if ( !isSelf && !isUserAdmin ) {
+			return denyAccess( prc );
+		}
+		if ( !csrfVerify( event.getValue( "_csrftoken", "" ) ) ) {
+			return denyAccess( prc, "messages.invalid_token@security" );
+		}
+
 		prc.oAuthor.setIs2FactorAuth( false );
 		variables.authorService.save( prc.oAuthor );
 		messagebox.info( cb.r( "twofactor.unenrollment@security" ) );
 		relocate(
-			"#prc.cbAdminEntryPoint#/authors/editor/authorID/#rc.authorID###twofactor"
+			"#prc.cbAdminEntryPoint#/authors/editor/authorID/#prc.oAuthor.getAuthorID()###twofactor"
+		);
+	}
+
+	/*********************************** PRIVATE ***********************************/
+
+	/**
+	 * Only the signed in user, or a user who just passed the password check at login, may enroll
+	 */
+	private boolean function canEnroll( required prc ) {
+		if ( arguments.prc.oCurrentAuthor.isLoggedIn() ) {
+			return arguments.prc.oCurrentAuthor.getAuthorID() == arguments.prc.oAuthor.getAuthorID();
+		}
+		return variables.securityService.isPasswordVerified( arguments.prc.oAuthor );
+	}
+
+	/**
+	 * Send away a request which is not allowed
+	 */
+	private function denyAccess( required prc, string message = "twofactor.illegalAuthorEnrollment@security" ) {
+		variables.messagebox.warn( variables.cb.r( arguments.message ) );
+		relocate(
+			arguments.prc.oCurrentAuthor.isLoggedIn()
+			 ? "#arguments.prc.cbAdminEntryPoint#.dashboard"
+			 : "#arguments.prc.cbAdminEntryPoint#.security.login"
 		);
 	}
 

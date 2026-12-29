@@ -77,6 +77,7 @@ component extends="baseHandler" {
 
 			// If Global MFA is turned on and the user is not enrolled to a provider, then force it to enroll
 			if ( variables.twoFactorService.isForceTwoFactorAuth() && !prc.oAuthor.getIs2FactorAuth() ) {
+				variables.securityService.setPasswordVerified( prc.oAuthor );
 				return runEvent(
 					event          = "contentbox-security:twoFactorEnrollment.forceEnrollment",
 					eventArguments = {
