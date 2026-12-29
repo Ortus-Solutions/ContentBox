@@ -30,7 +30,7 @@ component extends="tests.resources.BaseTest" {
 					}
 				);
 
-				xit(
+				it(
 					"can find maintenance view",
 					() => {
 						var prc = getRequestContext().getPrivateCollection();
@@ -43,7 +43,7 @@ component extends="tests.resources.BaseTest" {
 					}
 				);
 
-				xit(
+				it(
 					"can find the maintenance layout",
 					() => {
 						var prc = getRequestContext().getPrivateCollection();
@@ -56,7 +56,7 @@ component extends="tests.resources.BaseTest" {
 					}
 				);
 
-				xit(
+				it(
 					"can find the search layout",
 					() => {
 						var prc = getRequestContext().getPrivateCollection();

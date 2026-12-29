@@ -104,11 +104,11 @@ component extends="tests.resources.BaseTest" {
 					}
 				);
 
-				xit(
+				it(
 					"can set trusted devices",
 					() => {
 						model.setTrustedDevice( "luis" );
-						expect( cookie[ "CONTENTBOX_2FACTOR_DEVICE" ] ).notToBeEmpty();
+						expect( cookie[ "CBSTORAGE_CONTENTBOX_2FACTOR_DEVICE" ] ).notToBeEmpty();
 					}
 				);
 
