@@ -223,10 +223,21 @@ component
 
 	/*********************************** PRIVATE ***********************************/
 
+	/**
+	 * The cache key holding an author's pending code
+	 *
+	 * @author The author the code belongs to
+	 */
 	private string function getChallengeKey( required author ) {
 		return "email-twofactor-challenge-#arguments.author.getAuthorID()#";
 	}
 
+	/**
+	 * Cache an author's pending code
+	 *
+	 * @author    The author the code belongs to
+	 * @challenge The code hash, wrong attempts and expiry date
+	 */
 	private function storeChallenge( required author, required struct challenge ) {
 		variables.cache.set(
 				getChallengeKey( arguments.author ),
