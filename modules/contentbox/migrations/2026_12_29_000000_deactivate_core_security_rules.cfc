@@ -48,10 +48,13 @@ component {
 	}
 
 	function up( schema, qb ) {
+		// PostgreSQL has a real boolean and refuses a bound number or string for it, SQL Server has no `true`
+		var isPostgres = findNoCase( "postgres", getMetadata( qb.getGrammar() ).name );
+
 		qb.newQuery()
 			.from( "cb_securityRule" )
 			.whereIn( "securelist", static.CORE_PATTERNS )
-			.update( { "isDeleted" : { "value" : 1, "cfsqltype" : "CF_SQL_BIT" } } );
+			.update( { "isDeleted" : qb.raw( isPostgres ? "true" : "1" ) } );
 	}
 
 	function down( schema, qb ) {
