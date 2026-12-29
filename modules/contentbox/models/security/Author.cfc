@@ -189,7 +189,6 @@ component
 		lazy="true"
 		inverse="true"
 		cfc="contentbox.models.security.PermissionGroup"
-		cascade="all"
 		fkcolumn="FK_authorID"
 		linktable="cb_authorPermissionGroups"
 		inversejoincolumn="FK_permissionGroupID"
