@@ -96,6 +96,21 @@ component
 
 	this.pk = "categoryID";
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// Never filled from submitted data
+	this.population = {
+		include : [],
+		exclude : [
+			"categoryID",
+			"createdDate",
+			"modifiedDate",
+			"isDeleted"
+		]
+	};
+
 	this.memento = {
 		defaultIncludes: [
 			"category",

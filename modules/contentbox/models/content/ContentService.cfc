@@ -1010,7 +1010,8 @@ component extends="cborm.models.VirtualEntityService" singleton {
 				memento              = thisContent,
 				exclude              = arrayToList( excludedFields ),
 				composeRelationships = false,
-				nullEmptyInclude     = "publishedDate,expireDate"
+				nullEmptyInclude     = "publishedDate,expireDate",
+				ignoreTargetLists    = true
 			);
 
 		// determine author else ignore import
@@ -1195,7 +1196,8 @@ component extends="cborm.models.VirtualEntityService" singleton {
 										target               = variables.commentService.new(),
 										memento              = thisComment,
 										exclude              = "commentID",
-										composeRelationships = false
+										composeRelationships = false,
+										ignoreTargetLists    = true
 									).setRelatedContent( oContent );
 							}
 						)
@@ -1261,7 +1263,8 @@ component extends="cborm.models.VirtualEntityService" singleton {
 						target               = variables.contentVersionService.new(),
 						memento              = thisVersion,
 						exclude              = "contentVersionID,author",
-						composeRelationships = false
+						composeRelationships = false,
+						ignoreTargetLists    = true
 					);
 					var oEditor = variables.authorService.findByEmail( thisVersion.author.email );
 					return oVersion.setAuthor( isNull( oEditor ) ? oAuthor : oEditor ).setRelatedContent( oContent );

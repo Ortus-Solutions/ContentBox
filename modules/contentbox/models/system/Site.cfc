@@ -317,6 +317,31 @@ component
 
     this.pk = 'siteID';
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// Never filled from submitted data
+	this.population = {
+		include : [],
+		exclude : [
+			"siteID",
+			"createdDate",
+			"modifiedDate",
+			"isDeleted",
+			"categories",
+			"entries",
+			"pages",
+			"contentStore",
+			"menus",
+			"numberOfEntries",
+			"numberOfPages",
+			"numberOfContentStore",
+			"numberOfMenus",
+			"numberOfCategories"
+		]
+	};
+
     this.memento = {
         defaultIncludes: [
             'activeTheme',

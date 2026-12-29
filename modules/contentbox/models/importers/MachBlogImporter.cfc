@@ -72,7 +72,7 @@ component implements="ICBImporter" {
 					category: q.category_name[ x ],
 					slug    : htmlHelper.slugify( q.category_name[ x ] )
 				};
-				var cat = categoryService.new( properties = props );
+				var cat = categoryService.new( properties = props, ignoreTargetLists = true );
 				entitySave( cat );
 				log.info( "Imported category: #props.category#" );
 				catMap[ q.category_id[ x ] ] = cat.getCategoryID();
@@ -100,7 +100,7 @@ component implements="ICBImporter" {
 					firstName: q.first_name[ x ],
 					lastName : q.last_name[ x ]
 				};
-				var author = authorService.new( properties = props );
+				var author = authorService.new( properties = props, ignoreTargetLists = true );
 				author.setRole( defaultRole );
 				// duplicate usernames
 				if ( authorService.usernameFound( props.username ) ) {
@@ -162,7 +162,7 @@ component implements="ICBImporter" {
 				}
 				SlugMap[ props.slug ] = "found";
 
-				var entry = entryService.new( properties = props );
+				var entry = entryService.new( properties = props, ignoreTargetLists = true );
 				// Add content versionized!
 				entry.addNewContentVersion(
 						content   = props.content,
@@ -214,7 +214,7 @@ component implements="ICBImporter" {
 						),
 						isApproved: qComments.is_active[ y ]
 					};
-					var comment = commentService.new( properties = props );
+					var comment = commentService.new( properties = props, ignoreTargetLists = true );
 					comment.setRelatedContent( entry );
 					entitySave( comment );
 					log.info( "Entry Comment imported: #props.authorEmail#" );

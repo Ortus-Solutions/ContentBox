@@ -64,7 +64,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 			).execute().getResult();
 			for ( var x = 1; x LTE q.recordcount; x++ ) {
 				var props = { category: q.title[ x ], slug: q.name[ x ] };
-				var cat = categoryService.new( properties = props );
+				var cat = categoryService.new( properties = props, ignoreTargetLists = true );
 				var exists = categoryService.findAllBySlug( q.name[ x ] );
 
 				if ( arrayLen( exists ) ) {
@@ -105,7 +105,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 						)
 					)
 				};
-				var author = authorService.new( properties = props );
+				var author = authorService.new( properties = props, ignoreTargetLists = true );
 				author.setRole( defaultRole );
 				// duplicate usernames
 				if ( authorService.usernameFound( props.username ) ) {
@@ -160,7 +160,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 				}
 				pageSlugMap[ props.slug ] = "found";
 
-				var page = pageService.new( properties = props );
+				var page = pageService.new( properties = props, ignoreTargetLists = true );
 				// Add content versionized!
 				page.addNewContentVersion(
 						content   = props.content,
@@ -181,7 +181,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 						key  : qCustomFields.name[ y ],
 						value: qCustomFields.field_value[ y ]
 					};
-					var thisCustomField = customFieldService.new( properties = props );
+					var thisCustomField = customFieldService.new( properties = props, ignoreTargetLists = true );
 					page.addCustomField( thisCustomField );
 					thisCustomField.setRelatedContent( page );
 				}
@@ -208,7 +208,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 						createdDate: qComments.created_on[ y ],
 						isApproved : qComments.approved[ y ]
 					};
-					var comment = commentService.new( properties = props );
+					var comment = commentService.new( properties = props, ignoreTargetLists = true );
 					comment.setRelatedContent( page );
 					entitySave( comment );
 					log.info( "Page Comment imported: #props.authorEmail#" );
@@ -266,7 +266,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 				}
 				SlugMap[ props.slug ] = "found";
 
-				var entry = entryService.new( properties = props );
+				var entry = entryService.new( properties = props, ignoreTargetLists = true );
 				// Add content versionized!
 				entry.addNewContentVersion(
 						content   = props.content,
@@ -302,7 +302,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 						key  : qCustomFields.name[ y ],
 						value: qCustomFields.field_value[ y ]
 					};
-					var thisCustomField = customFieldService.new( properties = props );
+					var thisCustomField = customFieldService.new( properties = props, ignoreTargetLists = true );
 					entry.addCustomField( thisCustomField );
 					thisCustomField.setRelatedContent( entry );
 				}
@@ -328,7 +328,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 						createdDate: qComments.created_on[ y ],
 						isApproved : qComments.approved[ y ]
 					};
-					var comment = commentService.new( properties = props );
+					var comment = commentService.new( properties = props, ignoreTargetLists = true );
 					comment.setRelatedContent( entry );
 					entitySave( comment );
 					log.info( "Entry Comment imported: #props.authorEmail#" );

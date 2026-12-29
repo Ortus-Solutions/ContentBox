@@ -78,9 +78,11 @@ component extends="baseHandler" {
 		// populate and get
 		var oGroup = populate(
 			model                = permissionGroupService.get( rc.permissionGroupID ),
-			composeRelationships = true,
 			exclude              = "permissionGroupID"
 		);
+
+		// The permissions come from the toggles of this form
+		oGroup.setPermissions( rc.permissions.map( ( id ) => permissionService.get( arguments.id ) ) );
 
 		// Validate
 		var vResults = validate( oGroup );

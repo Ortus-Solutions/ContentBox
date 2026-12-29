@@ -216,6 +216,22 @@ component
 
 	this.pk = "authorID";
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// The only fields submitted data may fill. Set anything else explicitly after checking permissions
+	this.population = {
+		include : [
+			"firstName",
+			"lastName",
+			"email",
+			"username",
+			"biography"
+		],
+		exclude : []
+	};
+
 	this.memento = {
 		// Default properties to serialize
 		defaultIncludes: [
@@ -397,10 +413,12 @@ component
 	 */
 	Author function clearPermissionGroups() {
 		if ( hasPermissionGroup() ) {
-			// Loop a copy since the list shrinks
-			for ( var group in arraySlice( variables.permissionGroups, 1 ) ) {
-				removePermissionGroup( group );
+			// Tell each group to drop this user (the group side is what gets saved)
+			for ( var group in variables.permissionGroups ) {
+				group.removeAuthor( this );
 			}
+			// Then empty the user's own list
+			variables.permissionGroups.clear();
 		} else {
 			variables.permissionGroups = [];
 		}

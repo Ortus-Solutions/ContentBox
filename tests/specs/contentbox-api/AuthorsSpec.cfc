@@ -43,6 +43,19 @@ component extends="tests.resources.BaseApiTest" {
 					"I want to list all authors",
 					() => {
 						given(
+							"an isActive filter that is not a boolean",
+							() => {
+								then(
+									"it lists the active authors",
+									() => {
+										var event = this.get( "/cbapi/v1/authors", { isActive : "nope" } );
+										expect( event.getResponse() ).toHaveStatus( 200,
+												event.getResponse().getMessagesString() );
+									}
+								);
+							}
+						);
+						given(
 							"no options",
 							() => {
 								then(
@@ -305,15 +318,16 @@ component extends="tests.resources.BaseApiTest" {
 													} );
 											var testAuthor = variables.authorService.save(
 													variables.authorService.new(
-															{
+														properties        = {
 																firstName  : "bdd",
 																lastName   : "bdd",
 																email      : "bdd@ortussolutions.com",
 																username   : "bddtest",
 																role       : testRole.getRoleID(),
 																permissions: testPermission.getPermissionID()
-															}
-														)
+															},
+														ignoreTargetLists = true
+													)
 												);
 											var event = this.delete( "/cbapi/v1/authors/#testAuthor.getAuthorId()#" );
 											expect( event.getResponse() ).toHaveStatus( 200,

@@ -154,6 +154,21 @@ component
 
 	this.pk = "ruleID";
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// Never filled from submitted data
+	this.population = {
+		include : [],
+		exclude : [
+			"ruleID",
+			"createdDate",
+			"modifiedDate",
+			"isDeleted"
+		]
+	};
+
 	this.memento = {
 		defaultIncludes: [
 			"action",

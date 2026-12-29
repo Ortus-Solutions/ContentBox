@@ -427,7 +427,7 @@ component extends="baseHandler" {
 			.populate(
 				target           = oContent,
 				memento          = rc,
-				exclude          = "contentID,siteID,contentVersions,activeContentVersions",
+				exclude          = "contentID,siteID,site,creator,contentVersions,activeContentVersions",
 				nullEmptyInclude = "expireDate"
 			)
 			.addJoinedPublishedtime( rc.publishedTime )

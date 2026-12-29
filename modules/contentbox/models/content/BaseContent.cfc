@@ -432,6 +432,25 @@ component
 
 	this.pk = "contentID";
 
+	/* *********************************************************************
+	 **                      POPULATION CONTROL
+	 ********************************************************************* */
+
+	// Never filled from submitted data
+	this.population = {
+		include : [],
+		exclude : [
+			"contentID",
+			"createdDate",
+			"modifiedDate",
+			"isDeleted",
+			"comments",
+			"contentVersions",
+			"commentSubscriptions",
+			"numberOfComments"
+		]
+	};
+
 	this.memento = {
 		defaultIncludes: [
 			"allowComments",

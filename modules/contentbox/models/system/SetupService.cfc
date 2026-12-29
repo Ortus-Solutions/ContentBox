@@ -239,13 +239,16 @@ component accessors="true" singleton {
 	 */
 	private function createAuthor( required struct opts ){
 		var oAuthor = variables.authorService
-			.new( {
-				"firstName" : opts.adminFirstName,
-				"lastName"  : opts.adminLastName,
-				"email"     : opts.adminEmail,
-				"username"  : opts.adminUsername,
-				"password"  : opts.adminPassword
-			} )
+			.new(
+				properties = {
+					"firstName" : opts.adminFirstName,
+					"lastName"  : opts.adminLastName,
+					"email"     : opts.adminEmail,
+					"username"  : opts.adminUsername,
+					"password"  : opts.adminPassword
+				},
+				ignoreTargetLists = true
+			)
 			.setIsActive( true )
 			.setRole( variables.roleService.findByRole( "Administrator" ) );
 

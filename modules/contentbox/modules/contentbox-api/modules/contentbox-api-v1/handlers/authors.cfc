@@ -80,6 +80,9 @@ component extends="baseHandler" secured="AUTHOR_ADMIN" {
 		rc.isPasswordRest = true;
 		rc.password = hash( createUUID() & now() );
 		rc.isActive = true;
+		// This endpoint is for user admins, who may fill access fields
+		arguments.populate.ignoreTargetLists = true;
+		arguments.populate.exclude = "authorID,createdDate,modifiedDate,isDeleted";
 
 		// Super size me!
 		arguments.saveMethod = "createNewAuthor";
@@ -98,7 +101,8 @@ component extends="baseHandler" secured="AUTHOR_ADMIN" {
 		param rc.includes = "permissions,permissionGroups,role.permissions";
 
 		// Can't update everything via the API.
-		arguments.populate.exclude = "username,password,pages,entries,is2FactorAuth,isPasswordReset,lastLogin";
+		arguments.populate.ignoreTargetLists = true;
+		arguments.populate.exclude = "authorID,createdDate,modifiedDate,isDeleted,username,password,pages,entries,is2FactorAuth,isPasswordReset,lastLogin";
 		arguments.populate.nullEmptyInclude = "";
 
 		// Super size it!

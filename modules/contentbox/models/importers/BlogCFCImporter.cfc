@@ -85,7 +85,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 					category: qCategories.categoryName[ x ],
 					slug    : qCategories.categoryAlias[ x ]
 				};
-				var cat = categoryService.new( properties = props );
+				var cat = categoryService.new( properties = props, ignoreTargetLists = true );
 				entitySave( cat );
 				log.info( "Imported category: #props.category#" );
 				catMap[ qCategories.categoryId[ x ] ] = cat.getCategoryID();
@@ -121,7 +121,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 
 				var author = authorService.findWhere( { username: qAuthors.username[ x ] } );
 				if ( isNull( author ) ) {
-					author = authorService.new( properties = props );
+					author = authorService.new( properties = props, ignoreTargetLists = true );
 				}
 
 				author.setRole( defaultRole );
@@ -157,7 +157,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 						allowComments: false,
 						layout       : "pages"
 					};
-					var page = pageService.new( properties = props );
+					var page = pageService.new( properties = props, ignoreTargetLists = true );
 
 					// blogCFC has no concept of authored pages, so we grab the first author we find from blogCFC
 					// This may need revising later.
@@ -214,7 +214,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 					hits         : q.views[ x ]
 				};
 
-				var entry = entryService.new( properties = props );
+				var entry = entryService.new( properties = props, ignoreTargetLists = true );
 				var oStat = statsService.new( { hits: props.hits } );
 				oStat.setRelatedContent( entry );
 				entry.addNewContentVersion(
@@ -272,7 +272,7 @@ component implements="contentbox.models.importers.ICBImporter" {
 						authorUrl  : qComments.website[ y ]
 					};
 
-					var comment = commentService.new( properties = props );
+					var comment = commentService.new( properties = props, ignoreTargetLists = true );
 					comment.setRelatedContent( entry );
 					entitySave( comment );
 					log.info( "Entry Comment imported: #props.authorEmail#" );

@@ -279,6 +279,11 @@ component extends="baseHandler" {
 			exclude              = "settingID"
 		);
 
+		// Only raw settings admins reach this action
+		if ( isBoolean( rc.isCore ?: "" ) ) {
+			setting.setIsCore( rc.isCore );
+		}
+
 		// save new setting
 		settingsService.save( setting );
 		settingsService.flushSettingsCache();

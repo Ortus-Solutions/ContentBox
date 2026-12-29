@@ -464,7 +464,8 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 					target               = oSite,
 					memento              = siteData,
 					exclude              = arrayToList( excludedFields ),
-					composeRelationships = false
+					composeRelationships = false,
+					ignoreTargetLists    = true
 				);
 
 			// Import Settings
@@ -488,7 +489,8 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 										target               = variables.settingService.new(),
 										memento              = thisSetting,
 										exclude              = "site",
-										composeRelationships = false
+										composeRelationships = false,
+										ignoreTargetLists    = true
 									).setSite( oSite );
 							}
 						)
@@ -621,12 +623,13 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 							( result, setting, value ) => {
 								arguments.result.append(
 										variables.settingService.new(
-												{
+												properties = {
 													name  : arguments.setting,
 													value : trim( arguments.value ),
 													isCore: true,
 													site  : site
-												}
+												},
+												ignoreTargetLists = true
 											)
 									)
 								return arguments.result
