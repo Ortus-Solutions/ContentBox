@@ -132,6 +132,51 @@
 	}
 
 	/**
+	 * Verify if a column accepts NULL values
+	 *
+	 * @targetTable The table to check
+	 * @targetcolumn The column to check
+	 *
+	 * @return False if the column is NOT NULL or does not exist
+	 */
+	boolean function isColumnNullable( required string targetTable, required string targetColumn ) {
+		// SQLite has no information_schema
+		if ( isSQLite() ) {
+			if ( !reFind( "^[A-Za-z0-9_]+$", arguments.targetTable ) ) {
+				return false;
+			}
+			for ( var thisColumn in queryExecute( "PRAGMA table_info(#arguments.targetTable#)" ) ) {
+				if ( compareNoCase( thisColumn.name, arguments.targetColumn ) == 0 ) {
+					return thisColumn.notnull == 0;
+				}
+			}
+			return false;
+		}
+
+		try {
+			// Same scope and case rules as hasColumn()
+			var schemaFilter = isMySQLFamily() ? " AND table_schema = DATABASE()" : "";
+			var result = queryExecute(
+				"SELECT is_nullable AS nullability FROM information_schema.columns WHERE lower(table_name) = lower(:tableName) AND lower(column_name) = lower(:columnName)#schemaFilter#",
+				{
+					tableName  : arguments.targetTable,
+					columnName : arguments.targetColumn
+				}
+			);
+			return result.recordCount > 0 && result.nullability[ 1 ] == "YES";
+		} catch ( any e ) {
+			// No information_schema, Oracle for example
+			dbinfo name="local.qTableColumns" type="columns" table="#arguments.targetTable#";
+			for ( var thisColumn in qTableColumns ) {
+				if ( compareNoCase( thisColumn.column_name, arguments.targetColumn ) == 0 ) {
+					return thisColumn.is_nullable == "YES";
+				}
+			}
+			return false;
+		}
+	}
+
+	/**
 	 * Generate a list of indexes from the database
 	 *
 	 * @schemaName     The name of database

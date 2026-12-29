@@ -49,6 +49,34 @@ component extends="testbox.system.BaseSpec" {
 						);
 					}
 				);
+
+				describe(
+					"isColumnNullable()",
+					() => {
+						it(
+							"finds a nullable column, whatever the case of the names",
+							() => {
+								expect( isColumnNullable( "cb_menuItem", "FK_parentID" ) ).toBeTrue();
+								expect( isColumnNullable( "CB_MENUITEM", "fk_parentid" ) ).toBeTrue();
+							}
+						);
+
+						it(
+							"returns false for a NOT NULL column",
+							() => {
+								expect( isColumnNullable( "cb_menuItem", "title" ) ).toBeFalse();
+							}
+						);
+
+						it(
+							"returns false for a missing column or table",
+							() => {
+								expect( isColumnNullable( "cb_menuItem", "notAColumn" ) ).toBeFalse();
+								expect( isColumnNullable( "cb_notATable", "FK_parentID" ) ).toBeFalse();
+							}
+						);
+					}
+				);
 			}
 		);
 	}
