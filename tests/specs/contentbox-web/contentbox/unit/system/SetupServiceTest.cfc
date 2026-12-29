@@ -38,7 +38,6 @@ component extends="tests.resources.BaseTest" {
 					.$( "new", variables.site )
 					.$( "save", variables.site );
 				variables.roleService = createStub().$( "findByRole", createStub() );
-				variables.securityRuleService = createStub().$( "resetRules" );
 				variables.firewall = createStub().$( "configure" );
 				variables.interceptorService = createStub().$( "getInterceptor", variables.firewall );
 				variables.coldbox = createStub().$( "getInterceptorService", variables.interceptorService );
@@ -49,7 +48,6 @@ component extends="tests.resources.BaseTest" {
 					.$property( "authorService", "variables", variables.authorService )
 					.$property( "siteService", "variables", variables.siteService )
 					.$property( "roleService", "variables", variables.roleService )
-					.$property( "securityRuleService", "variables", variables.securityRuleService )
 					.$property( "coldbox", "variables", variables.coldbox )
 					.$property( "log", "variables", createLogStub() );
 			} );
@@ -106,7 +104,7 @@ component extends="tests.resources.BaseTest" {
 				expect( variables.authorService.$count( "save" ) ).toBe( 0 );
 			} );
 
-			it( "creates the admin, the default site, the settings and the security rules, then activates ContentBox", () => {
+			it( "creates the admin, the default site, the settings, then activates ContentBox", () => {
 				var results = variables.model.setup( variables.options );
 
 				expect( results.alreadySetup ).toBeFalse();
@@ -128,7 +126,6 @@ component extends="tests.resources.BaseTest" {
 				expect( siteArgs.domainRegex ).toBe( "alice\.example\.com" );
 				expect( siteArgs.notificationEmails ).toBe( "alice@example.com" );
 
-				expect( variables.securityRuleService.$count( "resetRules" ) ).toBe( 1 );
 				expect( variables.settingService.$count( "saveAll" ) ).toBe( 1 );
 				expect( variables.firewall.$count( "configure" ) ).toBe( 1 );
 			} );
@@ -145,16 +142,13 @@ component extends="tests.resources.BaseTest" {
 					order.append( "site" );
 					return theSite;
 				} );
-				variables.securityRuleService.$( "resetRules" ).$callback( () => {
-					order.append( "rules" );
-				} );
 				variables.settingService.$( "activateCB" ).$callback( () => {
 					order.append( "activate" );
 				} );
 
 				variables.model.setup( variables.options );
 
-				expect( order ).toBe( [ "author", "site", "rules", "activate" ] );
+				expect( order ).toBe( [ "author", "site", "activate" ] );
 			} );
 
 			it( "keeps going when the security firewall is not loaded yet", () => {

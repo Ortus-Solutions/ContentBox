@@ -160,7 +160,6 @@ component {
 				"cbadmin_postSecurityRulesSave",
 				"cbadmin_preSecurityRulesRemove",
 				"cbadmin_postSecurityRulesRemove",
-				"cbadmin_onResetSecurityRules",
 				// Themes
 				"cbadmin_onThemeActivation",
 				"cbadmin_onThemeDeactivation",

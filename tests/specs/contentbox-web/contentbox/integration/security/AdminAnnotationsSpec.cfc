@@ -9,7 +9,7 @@ component extends="tests.resources.BaseTest" {
 		"AUTHOR_ADMIN"       : "authors.index,authors.indexTable,authors.permissions,authors.new,authors.doNew,authors.remove,authors.doPasswordReset,authors.savePermission,authors.removePermission,authors.savePermissionGroup,authors.removePermissionGroup,authors.doGlobalPasswordReset,authors.export,authors.exportAll,authors.importAll",
 		"PERMISSIONS_ADMIN"  : "permissionGroups.index,permissionGroups.editor,permissionGroups.save,permissionGroups.remove,permissionGroups.export,permissionGroups.exportAll,permissionGroups.importAll,permissions.index,permissions.save,permissions.remove",
 		"ROLES_ADMIN"        : "roles.index,roles.editor,roles.save,roles.remove",
-		"SECURITYRULES_ADMIN" : "securityRules.index,securityRules.editor,securityRules.save,securityRules.remove,securityRules.reset,securityRules.apply,securityRules.changeOrder",
+		"SECURITYRULES_ADMIN" : "securityRules.index,securityRules.editor,securityRules.save,securityRules.remove,securityRules.apply,securityRules.changeOrder",
 		"PAGES_ADMIN"        : "contentTemplates.index,pages.remove,pages.changeOrder",
 		"ENTRIES_ADMIN"      : "entries.remove,entries.changeOrder",
 		"CONTENTSTORE_ADMIN" : "contentStore.remove,contentStore.changeOrder",
@@ -95,6 +95,14 @@ component extends="tests.resources.BaseTest" {
 				}
 			} );
 
+			it( "require SYSTEM_TAB on the system handlers", () => {
+				for ( var handler in [ "settings", "permissions", "roles", "securityRules" ] ) {
+					var metadata = getComponentMetadata( "contentbox.modules.contentbox-admin.handlers.#handler#" );
+					var declared = metadata.annotations ?: metadata;
+					expect( declared.secured ?: "" ).toBe( "SYSTEM_TAB", handler );
+				}
+			} );
+
 			it( "only use permissions the Administrator holds", () => {
 				var administrator = authorService.retrieveUserByUsername( "lmajano" );
 				for ( var permissions in variables.SECURED ) {
@@ -105,6 +113,13 @@ component extends="tests.resources.BaseTest" {
 			} );
 
 			describe( "for users", () => {
+				it( "need SYSTEM_TAB as well as the action permission", () => {
+					var without = userWith( "ROLES_ADMIN" );
+					var withTab = userWith( "ROLES_ADMIN,SYSTEM_TAB" );
+					expect( isBlocked( "roles.index", without ) ).toBeTrue();
+					expect( isBlocked( "roles.index", withTab ) ).toBeFalse();
+				} );
+
 				beforeEach( () => {
 					created = [];
 				} );

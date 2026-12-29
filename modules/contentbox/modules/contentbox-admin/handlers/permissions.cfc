@@ -5,7 +5,7 @@
  * ---
  * Manage Permissions
  */
-component extends="baseHandler" {
+component extends="baseHandler" secured="SYSTEM_TAB" {
 	// Dependencies
 	property name="permissionService" inject="permissionService@contentbox";
 

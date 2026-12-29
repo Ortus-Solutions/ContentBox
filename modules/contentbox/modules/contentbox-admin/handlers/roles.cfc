@@ -5,7 +5,7 @@
  * ---
  * Manage roles
  */
-component extends="baseHandler" {
+component extends="baseHandler" secured="SYSTEM_TAB" {
 	// Dependencies
 	property name="roleService" inject="roleService@contentbox";
 

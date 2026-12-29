@@ -6,6 +6,28 @@
  * ContentBox Core module configuration
  */
 component {
+
+	/**
+	 * The firewall rules that guard the admin. They live in code, so nobody can change them in the database,
+	 * and they are placed ahead of every other rule, so no other rule can open up the admin.
+	 * Finer permissions are declared with `secured` annotations on the handlers and actions.
+	 */
+	static {
+		CORE_RULES = [
+			{
+				"secureList"  : "^contentbox-admin:",
+				"whiteList"   : "^contentbox-admin:security\.",
+				"permissions" : "CONTENTBOX_ADMIN",
+				"redirect"    : "cbadmin/security/login"
+			},
+			{
+				"secureList"  : "^contentbox-filebrowser:",
+				"permissions" : "MEDIAMANAGER_ADMIN",
+				"redirect"    : "cbadmin/security/login"
+			}
+		];
+	}
+
 	// Module Properties
 	this.title = "ContentBox Core";
 	this.author = "Ortus Solutions, Corp";
@@ -255,10 +277,29 @@ component {
 		autoSetup();
 	}
 
+	/**
+	 * cbsecurity has loaded the module and database rules by now, so put the core rules ahead of them
+	 */
+	function afterAspectsLoad( event, data, rc, prc ) {
+		// A copy, so normalizing never changes the static
+		var rules = wirebox
+			.getInstance( "rulesLoader@cbSecurity" )
+			.normalizeRules( rules = duplicate( static.CORE_RULES ), module = "contentbox" );
+		var firewall = controller
+			.getInterceptorService()
+			.getInterceptor( "cbsecurity@global" )
+			.getProperties().firewall.rules.inline;
+
+		// Backwards, so they end up first and in the order they are declared
+		for ( var i = rules.len(); i >= 1; i-- ) {
+			firewall.prepend( rules[ i ] );
+		}
+	}
+
 	/************************************** PRIVATE *********************************************/
 
 	/**
-	 * Sets up ContentBox (admin, default site, settings, security rules) from the CONTENTBOX_ADMIN_*
+	 * Sets up ContentBox (admin, default site, settings) from the CONTENTBOX_ADMIN_*
 	 * environment variables when ContentBox is not set up yet. Does nothing when it is already set up
 	 * or when the required variables are missing. Used by Docker, Express and WAR installs.
 	 * The database must have its schema already, see CONTENTBOX_AUTO_MIGRATE.

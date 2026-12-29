@@ -1,7 +1,7 @@
 /**
  * Manage Security Rules
  */
-component extends="baseHandler" {
+component extends="baseHandler" secured="SYSTEM_TAB" {
 	// Dependencies
 	property name="ruleService" inject="securityRuleService@contentbox";
 
@@ -21,13 +21,12 @@ component extends="baseHandler" {
 		prc.xehEditorRule = "#prc.cbAdminEntryPoint#.securityRules.editor";
 		prc.xehRuleOrder = "#prc.cbAdminEntryPoint#.securityRules.changeOrder";
 		prc.xehApplyRules = "#prc.cbAdminEntryPoint#.securityRules.apply";
-		prc.xehResetRules = "#prc.cbAdminEntryPoint#.securityRules.reset";
 		prc.xehExport = "#prc.cbAdminEntryPoint#.securityRules.export";
 		prc.xehExportAll = "#prc.cbAdminEntryPoint#.securityRules.exportAll";
 		prc.xehImportAll = "#prc.cbAdminEntryPoint#.securityRules.importAll";
 
 		// get content pieces
-		prc.rules = ruleService.getAll( sortOrder = "order asc" );
+		prc.rules = ruleService.getActiveRules();
 
 		// tab
 		prc.tabSystem = true;
@@ -39,17 +38,6 @@ component extends="baseHandler" {
 		} else {
 			event.setView( "securityRules/index" );
 		}
-	}
-
-	// Reset Rules
-	function reset( event, rc, prc ) secured="SECURITYRULES_ADMIN" {
-		ruleService.resetRules();
-		securityInterceptor.configure();
-		securityInterceptor.afterAspectsLoad( argumentCollection = arguments );
-		// announce event
-		announce( "cbadmin_onResetSecurityRules" );
-		cbMessageBox().info( "Security Rules Re-created and Re-applied!" );
-		relocate( prc.xehsecurityRules );
 	}
 
 	// Apply the security rules

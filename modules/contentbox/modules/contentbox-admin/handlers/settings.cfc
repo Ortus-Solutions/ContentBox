@@ -5,7 +5,7 @@
  * ---
  * Manage system settings
  */
-component extends="baseHandler" {
+component extends="baseHandler" secured="SYSTEM_TAB" {
 	// Dependencies
 	property name="settingsService" inject="settingService@contentbox";
 

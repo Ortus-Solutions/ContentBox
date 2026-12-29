@@ -107,18 +107,6 @@
 												</a>
 											</li>
 										</cfif>
-										<cfif prc.oCurrentAuthor.hasPermission( "SECURITYRULES_ADMIN" )>
-										<li>
-											<a
-												href="#event.buildLink( prc.xehResetRules )#"
-												data-title="<i class='fa fa-recycle'></i> Really Reset All Rules?"
-												class="confirmIt"
-												data-message="We will remove all rules and re-create them to ContentBox factory defaults."
-											>
-												<i class="fa fa-eraser"></i> Reset Rules
-											</a>
-										</li>
-										</cfif>
 									</ul>
 								</div>
 								<button
