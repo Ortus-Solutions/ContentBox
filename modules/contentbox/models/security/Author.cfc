@@ -394,11 +394,14 @@ component
 	}
 
 	/**
-	 * Remove all permission groups
+	 * Remove all permission groups, on both sides since the group owns the link table
 	 */
 	Author function clearPermissionGroups() {
 		if ( hasPermissionGroup() ) {
-			variables.permissionGroups.clear();
+			// Loop a copy since the list shrinks
+			for ( var group in arraySlice( variables.permissionGroups, 1 ) ) {
+				removePermissionGroup( group );
+			}
 		} else {
 			variables.permissionGroups = [];
 		}
