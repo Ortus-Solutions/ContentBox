@@ -41,14 +41,17 @@ component extends="coldbox.system.Interceptor" {
 		// prepare collections
 		var prc = event.getCollection( private = true );
 		var realIP = variables.securityService.getRealIP();
-		var realUsername = event.getValue( "username", "" );
+		// same length as the value column
+		var realUsername = left( event.getValue( "username", "" ), 255 );
 
 		// Try to find by username or IPs being blocked
 		var aBlockIPs = loginTrackerService.findAllByValue( realIP );
 		var aBlockUsernames = loginTrackerService.findAllByValue( realUsername );
 
-		prc.oBlockByIP = ( arrayLen( aBlockIps ) ? aBlockIps[ 1 ] : loginTrackerService.new() );
-		prc.oBlockByUsername = ( arrayLen( aBlockUsernames ) ? aBlockUsernames[ 1 ] : loginTrackerService.new() );
+		prc.oBlockByIP = ( arrayLen( aBlockIps ) ? aBlockIps[ 1 ] : loginTrackerService.new( { value: realIP } ) );
+		prc.oBlockByUsername = (
+			arrayLen( aBlockUsernames ) ? aBlockUsernames[ 1 ] : loginTrackerService.new( { value: realUsername } )
+		);
 
 		// do checks to prevent login
 		var isBlocked = false;
