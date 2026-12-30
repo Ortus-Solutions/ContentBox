@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
--   "Remember me" and two factor trusted devices are now tracked on the server: the browser holds a random token, only its hash is stored, and it is replaced on every use. Logout and password changes revoke it, and administrators can revoke one user's sessions or all of them
+-   [CONTENTBOX-1618](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1618) - "Remember me" and two factor trusted devices are now tracked on the server: the browser holds a random token, only its hash is stored, and it is replaced on every use. Logout and password changes revoke it, and administrators can revoke one user's sessions or all of them
 -   The session ID now changes on login
 
 ### Changed
