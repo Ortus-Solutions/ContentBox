@@ -183,17 +183,7 @@ component accessors="true" singleton {
 	 * @disk The disk name
 	 */
 	boolean function isMediaDisk( required string disk ) {
-		if ( arguments.disk == "contentbox" ) {
-			return true;
-		}
-
-		for ( var site in variables.siteService.getAll() ) {
-			if ( compareNoCase( site.getMediaDisk() ?: "", arguments.disk ) == 0 ) {
-				return true;
-			}
-		}
-
-		return false;
+		return arguments.disk == "contentbox" || variables.siteService.getMediaDisks().findNoCase( arguments.disk ) > 0;
 	}
 
 }
