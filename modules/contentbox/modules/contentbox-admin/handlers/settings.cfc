@@ -62,13 +62,21 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 	 * @return json
 	 */
 	function emailTest( event, rc, prc ) secured="SYSTEM_SAVE_CONFIGURATION" {
+		var usesSavedPassword = rc.cb_site_mail_password == "********";
+		if ( usesSavedPassword && !variables.settingsService.isMailPasswordReusable( rc ) ) {
+			return event.renderData(
+				data = { "ERROR" : true, "ERRORARRAY" : [ "Enter the mail password again to test a different mail server." ] },
+				type = "json"
+			);
+		}
+
 		var mail = mailservice.newMail(
 				to       = rc.cb_site_outgoingEmail,
 				from     = rc.cb_site_outgoingEmail,
 				subject  = "ContentBox Test",
 				server   = rc.cb_site_mail_server,
 				username = rc.cb_site_mail_username,
-				password = rc.cb_site_mail_password == "********"
+				password = usesSavedPassword
 					? variables.settingsService.getSetting( "cb_site_mail_password" )
 					: rc.cb_site_mail_password,
 				port     = rc.cb_site_mail_smtp,
@@ -91,6 +99,15 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 			"cbadmin_preSettingsSave",
 			{ oldSettings: prc.cbSettings, newSettings: rc }
 		);
+
+		// A saved mail password never follows the mail server somewhere else
+		var mailRefused = event.getValue( "cb_site_mail_password", "********" ) == "********" &&
+			!variables.settingsService.isMailPasswordReusable( rc );
+		if ( mailRefused ) {
+			for ( var name in [ "cb_site_mail_server", "cb_site_mail_smtp", "cb_site_mail_tls", "cb_site_mail_ssl" ] ) {
+				structDelete( rc, name );
+			}
+		}
 
 		// bulk save the options
 		variables.settingsService.bulkSave( rc );
@@ -122,7 +139,11 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 		announce( "cbadmin_postSettingsSave" );
 
 		// relocate back to editor
-		cbMessageBox().info( "Settings saved!" );
+		if ( mailRefused ) {
+			cbMessageBox().warn( "Settings saved, except the mail server: enter the mail password again to change it." );
+		} else {
+			cbMessageBox().info( "Settings saved!" );
+		}
 
 		relocate( prc.xehSettings );
 	}
@@ -289,6 +310,22 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 			variables.settingsService.isProtectedSetting( event.getValue( "name", name ) )
 		) {
 			cbMessageBox().setMessage( "warning", "That setting is managed by ContentBox and cannot be changed." );
+			return relocate( event = prc.xehRawSettings, queryString = "page=#rc.page#" );
+		}
+
+		var newName = event.getValue( "name", name );
+
+		// Secrets are recognized by name, so a rename would expose one
+		if (
+			target.isLoaded() && newName != name &&
+			( variables.settingsService.isSecretSetting( name ) || variables.settingsService.isSecretSetting( newName ) )
+		) {
+			cbMessageBox().setMessage( "warning", "A secret setting cannot be renamed." );
+			return relocate( event = prc.xehRawSettings, queryString = "page=#rc.page#" );
+		}
+
+		if ( !variables.settingsService.isMailPasswordReusable( { "#newName#" : event.getValue( "value", "" ) } ) ) {
+			cbMessageBox().setMessage( "warning", "Change the mail server in the Mail Server settings, with the password." );
 			return relocate( event = prc.xehRawSettings, queryString = "page=#rc.page#" );
 		}
 

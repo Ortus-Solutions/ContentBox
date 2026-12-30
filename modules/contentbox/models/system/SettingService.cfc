@@ -42,6 +42,8 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 		PROTECTED_SETTINGS = [ "cb_enc_key", "cb_salt" ];
 		// What is shown instead of a secret value. Saving it back keeps the current value.
 		SECRET_MASK        = "********";
+		// Where the mail password is sent. A saved password is never reused when these change.
+		MAIL_DESTINATION   = [ "cb_site_mail_server", "cb_site_mail_smtp", "cb_site_mail_tls", "cb_site_mail_ssl" ];
 	}
 
 	this.DEFAULTS = {
@@ -779,6 +781,30 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 	}
 
 	/**
+	 * May the saved mail password be used with these incoming mail settings: only if they send it to
+	 * the same place as the saved ones. Settings that are not passed are not changing.
+	 *
+	 * @incoming The incoming settings, keyed by name
+	 */
+	boolean function isMailPasswordReusable( required struct incoming ) {
+		if ( !len( getSetting( "cb_site_mail_password", "" ) ) ) {
+			return true;
+		}
+		for ( var name in static.MAIL_DESTINATION ) {
+			if ( !arguments.incoming.keyExists( name ) ) {
+				continue;
+			}
+			var current = trim( toString( getSetting( name, "" ) ) );
+			var next    = trim( toString( arguments.incoming[ name ] ) );
+			var same    = isBoolean( current ) && isBoolean( next ) ? !!current == !!next : current == next;
+			if ( !same ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
 	 * A copy of the settings with the secret values masked. Empty values stay empty.
 	 *
 	 * @settings The settings, keyed by name
@@ -848,7 +874,23 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 			arguments.importData = [ arguments.importData];
 		}
 
+		// An import that moves the mail server without bringing a password must not keep ours
+		var incoming = {};
+		for ( var item in arguments.importData ) {
+			if ( arguments.override && isNull( item.site.siteID ) ) {
+				incoming[ item.name ] = item.value;
+			}
+		}
+		var forgetMailPassword = !isMailPasswordReusable( incoming ) && !incoming.keyExists( "cb_site_mail_password" );
+
 		transaction {
+			if ( forgetMailPassword ) {
+				var oPassword = findWhere( { name : "cb_site_mail_password" } );
+				oPassword.setValue( "" );
+				save( oPassword );
+				arguments.importLog.append( "The mail server changed, please enter the mail password again.<br>" );
+			}
+
 			// iterate and import
 			for ( var thisSetting in arguments.importData ) {
 				if ( !isWritableValue( thisSetting.name, thisSetting.value ) ) {

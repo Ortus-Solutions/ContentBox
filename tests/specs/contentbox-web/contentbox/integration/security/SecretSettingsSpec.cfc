@@ -58,6 +58,34 @@ component extends="tests.resources.BaseTest" {
 				settingService.flushSettingsCache();
 			} );
 
+			it( "stay masked when serialized, such as nested inside a site", () => {
+				var secret = settingService.new( properties = { name : "cb_enc_key", value : "abc" }, ignoreTargetLists = true );
+				var plain  = settingService.new( properties = { name : "cb_site_name", value : "abc" }, ignoreTargetLists = true );
+
+				expect( secret.getMemento().value ).toBe( "********" );
+				expect( secret.getMemento( profile = "export", ignoreDefaults = false ).value ).toBe( "********" );
+				expect( plain.getMemento().value ).toBe( "abc" );
+			} );
+
+			it( "never follow the mail server somewhere else", () => {
+				withRollback( () => {
+					settingService.bulkSave( { "cb_site_mail_password" : "not-real" } );
+					var mailServer = settingService.getSetting( "cb_site_mail_server" );
+
+					expect( settingService.isMailPasswordReusable( { "cb_site_mail_server" : mailServer } ) ).toBeTrue();
+					expect( settingService.isMailPasswordReusable( { "cb_site_mail_server" : "other.example.com" } ) ).toBeFalse();
+					expect( settingService.isMailPasswordReusable( { "cb_site_mail_smtp" : "2525" } ) ).toBeFalse();
+
+					settingService.importFromData(
+						importData = [ { "name" : "cb_site_mail_server", "value" : "other.example.com" } ],
+						override   = true,
+						importLog  = createObject( "java", "java.lang.StringBuilder" ).init( "" )
+					);
+					expect( settingService.findWhere( { name : "cb_site_mail_password" } ).getValue() ).toBeEmpty();
+				} );
+				settingService.flushSettingsCache();
+			} );
+
 			it( "are not printed by setting tags in content", () => {
 				var builder = createObject( "java", "java.lang.StringBuilder" ).init( "[${cb_enc_key}]" );
 

@@ -510,7 +510,12 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 				oSite.removeAllSettings();
 			}
 			oSite.setSettings(
-					siteData.settings.map(
+					siteData.settings.filter( ( thisSetting ) => {
+						return variables.settingService.isWritableValue(
+							arguments.thisSetting.name,
+							arguments.thisSetting.value
+						);
+					} ).map(
 							function( thisSetting ) {
 								arguments.thisSetting.value = toString( arguments.thisSetting.value );
 								logThis(
