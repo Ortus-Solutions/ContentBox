@@ -42,6 +42,10 @@ component extends="baseHandler" {
 				extendedinfo = "Site"
 			);
 		}
+
+		if ( !cbSecure().has( "COMMENTS_ADMIN" ) ) {
+			hideComments( rc );
+		}
 	}
 
 	/**
@@ -106,6 +110,23 @@ component extends="baseHandler" {
 	/***************************************************************************/
 	/** PRIVATE HELPERS **/
 	/***************************************************************************/
+
+	/**
+	 * Comments carry the commenter's email and IP, so a caller cannot ask for them through content.
+	 * The default excludes stay on, and comment properties are dropped from the requested includes.
+	 *
+	 * @rc The request collection
+	 */
+	private void function hideComments( required struct rc ) {
+		arguments.rc.ignoreDefaults = false;
+
+		if ( !isNull( arguments.rc.includes ) ) {
+			var includes = isArray( arguments.rc.includes ) ? arguments.rc.includes : listToArray( arguments.rc.includes );
+			arguments.rc.includes = includes
+				.filter( ( item ) => !reFindNoCase( "(^|\.)\s*(comments|commentSubscriptions)\s*($|\.|:)", arguments.item ) )
+				.toList();
+		}
+	}
 
 	/**
 	 * Shared method for create and update to be DRY

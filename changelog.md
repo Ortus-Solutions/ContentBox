@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   Secret settings are never shown, exported or printed by setting tags, and the encryption keys cannot be changed from the admin, the API or an import
 -   Logins only redirect to addresses on the same site
+-   The API only returns pending comments, and commenter email and IP, with the `COMMENTS_ADMIN` permission, including through the content endpoints
 -   The WordPress and BlogCFC importers use bound query parameters, and only accept a plain table prefix
 
 ### Removed
