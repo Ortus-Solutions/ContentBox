@@ -669,14 +669,14 @@ component extends="baseHandler" {
 	 *
 	 * @return json
 	 */
-	function export( event, rc, prc ){
+	function export( event, rc, prc ) secured="TOOLS_EXPORT"{
 		return variables.ormService.get( event.getValue( "contentID", 0 ) ).getMemento( profile: "export" );
 	}
 
 	/**
 	 * Export All or Selected Content
 	 */
-	function exportAll( event, rc, prc ){
+	function exportAll( event, rc, prc ) secured="TOOLS_EXPORT"{
 		// Set a high timeout for long exports
 		setting requestTimeout="9999";
 		param rc.contentID    = "";
@@ -697,7 +697,7 @@ component extends="baseHandler" {
 	 *
 	 * @relocateTo Where to relocate to when saving is done
 	 */
-	function importAll( event, rc, prc, required relocateTo ){
+	function importAll( event, rc, prc, required relocateTo ) secured="TOOLS_IMPORT"{
 		event.paramValue( "importFile", "" );
 		event.paramValue( "overrideContent", false );
 

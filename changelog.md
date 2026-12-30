@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+-   [CONTENTBOX-1606](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1606) - Security hardening of the two factor enrollment actions
+-   [CONTENTBOX-1607](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1607) - Security hardening of password reset tokens and two factor codes
+-   Admin requests from signed out visitors no longer fail with cbsecurity 3.10+
+-   [CONTENTBOX-1608](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1608) - Admin import, export, permission group changes and global password resets now require `TOOLS_IMPORT`, `TOOLS_EXPORT`, `PERMISSIONS_ADMIN` or `AUTHOR_ADMIN`. Editors no longer have access by default
+
 ## [6.3.6] - 2026-12-30
 
 ### Security

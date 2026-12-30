@@ -116,11 +116,32 @@ component singleton {
 		arguments.author.setLoggedIn( true );
 		// Store for the duration of the request, API mode
 		variables.requestStorage.set( variables.AUTHOR_KEY, arguments.author );
+		// A full login replaces any half finished one
+		variables.cacheStorage.delete( "passwordVerifiedAuthorID" );
 		// Store on the long-lived cache for HTML mode, only when explicitly requested
 		if ( arguments.persistSession ) {
 			variables.cacheStorage.set( "loggedInAuthorID", arguments.author.getAuthorID() );
 		}
 		return arguments.author;
+	}
+
+	/**
+	 * Remember, server side, that this visitor passed the password check but is not logged in yet
+	 *
+	 * @author The author whose password was verified
+	 */
+	SecurityService function setPasswordVerified( required author ) {
+		variables.cacheStorage.set( "passwordVerifiedAuthorID", arguments.author.getAuthorID() );
+		return this;
+	}
+
+	/**
+	 * Did this visitor pass the password check for this author
+	 *
+	 * @author The author to check
+	 */
+	boolean function isPasswordVerified( required author ) {
+		return variables.cacheStorage.get( "passwordVerifiedAuthorID", "" ) == arguments.author.getAuthorID();
 	}
 
 	/**
@@ -206,6 +227,25 @@ component singleton {
 	}
 
 	/**
+	 * Generate an unguessable lowercase hex string from a random 256 bit key
+	 *
+	 * @length How many characters, up to 64
+	 */
+	string function generateSecureToken( required numeric length ) {
+		var key = binaryDecode( generateSecretKey( "AES", 256 ), "base64" );
+		return left( lCase( binaryEncode( key, "hex" ) ), arguments.length );
+	}
+
+	/**
+	 * Where a password reset token is stored
+	 *
+	 * @token The token given to the user
+	 */
+	private string function getResetTokenCacheKey( required token ) {
+		return "reset-token-#hash( arguments.token, "SHA-256" )#";
+	}
+
+	/**
 	 * This function will store a reset token in hash for the user to pickup on password resets
 	 *
 	 * @author The author to create the reset token for.
@@ -213,13 +253,14 @@ component singleton {
 	string function generateResetToken( required Author author ){
 		var tokenTimeout = variables.settingService.getSetting( "cb_security_password_reset_expiration" );
 		// Store Security Token For X minutes
-		var token        = hash( arguments.author.getEmail() & arguments.author.getAuthorID() & now() );
+		var token = generateSecureToken( 64 );
+		// Only the hash is stored, so reading the cache does not give a usable token
 		cache.set(
-			"reset-token-#token#",
-			arguments.author.getAuthorID(),
-			tokenTimeout,
-			tokenTimeout
-		);
+				getResetTokenCacheKey( token ),
+				arguments.author.getAuthorID(),
+				tokenTimeout,
+				tokenTimeout
+			);
 		return token;
 	}
 
@@ -303,8 +344,8 @@ component singleton {
 	 * @return {error, author}
 	 */
 	struct function validateResetToken( required token ){
-		var results  = { "error" : false, "author" : "" };
-		var cacheKey = "reset-token-#arguments.token#";
+		var results = { "error": false, "author": "" };
+		var cacheKey = getResetTokenCacheKey( arguments.token );
 		var authorID = cache.get( cacheKey );
 
 		// If token not found, don't reset and return back
@@ -337,8 +378,8 @@ component singleton {
 		required Author author,
 		required password
 	){
-		var results  = { "error" : false, "messages" : "" };
-		var cacheKey = "reset-token-#arguments.token#";
+		var results = { "error": false, "messages": "" };
+		var cacheKey = getResetTokenCacheKey( arguments.token );
 		var authorID = cache.get( cacheKey );
 
 		// If token not found, don't reset and return back

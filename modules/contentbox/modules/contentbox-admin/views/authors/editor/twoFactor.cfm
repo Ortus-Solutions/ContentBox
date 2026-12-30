@@ -8,6 +8,7 @@
 		class 		= "form-vertical"
 	)#
 		#html.hiddenField( name="authorID", bind=prc.author )#
+		#html.hiddenField( name="_csrftoken", value=csrfToken() )#
 		#html.hiddenField( name="relocationURL", value=event.buildLink( prc.xehTwoFactorRelocation ) )#
 
 		<fieldset>

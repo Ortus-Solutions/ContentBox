@@ -104,14 +104,14 @@ component extends="baseHandler" {
 	/**
 	 * Export a permission
 	 */
-	function export( event, rc, prc ){
+	function export( event, rc, prc ) secured="TOOLS_EXPORT"{
 		return variables.permissionService.get( event.getValue( "permissionID", 0 ) ).getMemento();
 	}
 
 	/**
 	 * Export all permissions as json/xml
 	 */
-	function exportAll( event, rc, prc ){
+	function exportAll( event, rc, prc ) secured="TOOLS_EXPORT"{
 		param rc.permissionID = "";
 		// Export all or some
 		if ( len( rc.permissionID ) ) {
@@ -128,7 +128,7 @@ component extends="baseHandler" {
 	/**
 	 * Import permissions
 	 */
-	function importAll( event, rc, prc ){
+	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		event.paramValue( "importFile", "" );
 		event.paramValue( "overrideContent", false );
 		try {

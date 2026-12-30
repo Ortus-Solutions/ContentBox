@@ -148,7 +148,7 @@ component extends="baseHandler" {
 	 * @rc   
 	 * @prc  
 	 */
-	function export( event, rc, prc ){
+	function export( event, rc, prc ) secured="TOOLS_EXPORT"{
 		return variables.roleService.get( event.getValue( "roleID", 0 ) ).getMemento( includes = "permissions" );
 	}
 
@@ -159,7 +159,7 @@ component extends="baseHandler" {
 	 * @rc   
 	 * @prc  
 	 */
-	function exportAll( event, rc, prc ){
+	function exportAll( event, rc, prc ) secured="TOOLS_EXPORT"{
 		param rc.roleID = "";
 		// Export all or some
 		if ( len( rc.roleID ) ) {
@@ -180,7 +180,7 @@ component extends="baseHandler" {
 	 * @rc   
 	 * @prc  
 	 */
-	function importAll( event, rc, prc ){
+	function importAll( event, rc, prc ) secured="TOOLS_IMPORT"{
 		event.paramValue( "importFile", "" );
 		event.paramValue( "overrideContent", false );
 		try {

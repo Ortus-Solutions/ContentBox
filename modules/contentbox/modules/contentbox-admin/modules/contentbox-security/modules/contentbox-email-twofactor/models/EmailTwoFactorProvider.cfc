@@ -19,7 +19,8 @@ component
 
 	// Static Variables
 	variables.ALLOW_TRUSTED_DEVICE = true;
-	variables.TOKEN_TIMEOUT        = 5;
+	variables.TOKEN_TIMEOUT = 5;
+	variables.TOKEN_MAX_ATTEMPTS = 5;
 
 	/**
 	 * Constructor
@@ -89,14 +90,15 @@ component
 	 * @author The author to create the token for.
 	 */
 	string function generateValidationToken( required author ){
-		// Store Security Token For X minutes
-		var token = left( hash( arguments.author.getEmail() & arguments.author.getAuthorID() & now() ), 6 );
-		// Cache the code for 5 minutes
-		variables.cache.set(
-			"email-twofactor-token-#token#",
-			arguments.author.getAuthorID(),
-			TOKEN_TIMEOUT,
-			TOKEN_TIMEOUT
+		var token = uCase( variables.securityService.generateSecureToken( 6 ) );
+		// One code per author, stored hashed, a new one replaces the last
+		storeChallenge(
+			arguments.author,
+			{
+				"hash"     : hash( token, "SHA-256" ),
+				"attempts" : 0,
+				"expires"  : dateAdd( "n", variables.TOKEN_TIMEOUT, now() )
+			}
 		);
 		return token;
 	}
@@ -180,17 +182,26 @@ component
 	 * @return struct:{ error:boolean, messages:string }
 	 */
 	struct function verifyChallenge( required string code, required author ){
-		var results  = { "error" : false, "messages" : "" };
-		var authorID = variables.cache.get( "email-twofactor-token-#arguments.code#" );
+		var results = { "error": false, "messages": "" };
+		var challenge = variables.cache.get( getChallengeKey( arguments.author ) );
 
 		// Verify it exists and is valid
-		if ( !isNull( authorID ) AND arguments.author.getAuthorID() eq authorID ) {
-			results.messages = "Code validated!";
-		} else {
-			results.error    = true;
-			results.messages = "Invalid code. Please try again!";
+		if ( !isNull( challenge ) && dateCompare( now(), challenge.expires ) < 0 ) {
+			if ( challenge.hash == hash( uCase( trim( arguments.code ) ), "SHA-256" ) ) {
+				results.messages = "Code validated!";
+				return results;
+			}
+			// Too many wrong guesses kill the code
+			challenge.attempts++;
+			if ( challenge.attempts >= variables.TOKEN_MAX_ATTEMPTS ) {
+				variables.cache.clear( getChallengeKey( arguments.author ) );
+			} else {
+				storeChallenge( arguments.author, challenge );
+			}
 		}
 
+		results.error = true;
+		results.messages = "Invalid code. Please try again!";
 		return results;
 	}
 
@@ -203,7 +214,33 @@ component
 	 */
 	function finalize( required string code, required author ){
 		// clear out the codes
-		variables.cache.clear( "email-twofactor-token-#arguments.code#" );
+		variables.cache.clear( getChallengeKey( arguments.author ) );
+	}
+
+	/*********************************** PRIVATE ***********************************/
+
+	/**
+	 * The cache key holding an author's pending code
+	 *
+	 * @author The author the code belongs to
+	 */
+	private string function getChallengeKey( required author ) {
+		return "email-twofactor-challenge-#arguments.author.getAuthorID()#";
+	}
+
+	/**
+	 * Cache an author's pending code
+	 *
+	 * @author    The author the code belongs to
+	 * @challenge The code hash, wrong attempts and expiry date
+	 */
+	private function storeChallenge( required author, required struct challenge ) {
+		variables.cache.set(
+				getChallengeKey( arguments.author ),
+				arguments.challenge,
+				variables.TOKEN_TIMEOUT,
+				variables.TOKEN_TIMEOUT
+			);
 	}
 
 }

@@ -25,7 +25,7 @@ component extends="baseHandler" {
 	/**
 	 * Import Into ContentBox
 	 */
-	function importer( event, rc, prc ){
+	function importer( event, rc, prc ) secured="TOOLS_IMPORT"{
 		// Exit Handler
 		rc.xehDataImport    = "#prc.cbAdminEntryPoint#.tools.doDataImport";
 		rc.xehCBPreImport   = "#prc.cbAdminEntryPoint#.tools.doCBPreImport";
@@ -40,7 +40,7 @@ component extends="baseHandler" {
 	/**
 	 * Pre Import checks
 	 */
-	function doCBPreImport( event, rc, prc ){
+	function doCBPreImport( event, rc, prc ) secured="TOOLS_IMPORT"{
 		event.paramValue( "CBUpload", "" );
 		// make sure upload was valid
 		if ( len( rc.CBUpload ) && fileExists( rc.CBUpload ) ) {
@@ -68,7 +68,7 @@ component extends="baseHandler" {
 	/**
 	 * Import action
 	 */
-	function doCBImport( event, rc, prc ){
+	function doCBImport( event, rc, prc ) secured="TOOLS_IMPORT"{
 		event.paramValue( "CBUpload", "" );
 		event.paramValue( "overwrite", false );
 
@@ -94,7 +94,7 @@ component extends="baseHandler" {
 	/**
 	 * Do a data import
 	 */
-	function doDataImport( event, rc, prc ){
+	function doDataImport( event, rc, prc ) secured="TOOLS_IMPORT"{
 		event.paramValue( "dsn", "" );
 		event.paramValue( "dsnUsername", "" );
 		event.paramValue( "dsnPassword", "" );
@@ -125,7 +125,7 @@ component extends="baseHandler" {
 	/**
 	 * Show the exporter console
 	 */
-	function exporter( event, rc, prc ){
+	function exporter( event, rc, prc ) secured="TOOLS_EXPORT"{
 		// Exit Handlers
 		prc.xehExport        = "#prc.cbAdminEntryPoint#.tools.doExport";
 		prc.xehPreviewExport = "#prc.cbAdminEntryPoint#.tools.previewExport";
@@ -145,7 +145,7 @@ component extends="baseHandler" {
 	/**
 	 * Preview of the export
 	 */
-	function previewExport( event, rc, prc ){
+	function previewExport( event, rc, prc ) secured="TOOLS_EXPORT"{
 		// get targets
 		var targets            = prepareExportTargets( rc );
 		var contentBoxExporter = getInstance( "ContentBoxExporter@contentbox" );
@@ -160,7 +160,7 @@ component extends="baseHandler" {
 	/**
 	 * Process a real export
 	 */
-	function doExport( event, rc, prc ){
+	function doExport( event, rc, prc ) secured="TOOLS_EXPORT"{
 		// get targets
 		var targets            = prepareExportTargets( rc );
 		var contentBoxExporter = getInstance( "ContentBoxExporter@contentbox" );
@@ -181,7 +181,7 @@ component extends="baseHandler" {
 	/**
 	 * Export a static site
 	 */
-	function doStaticSite( event, rc, prc ){
+	function doStaticSite( event, rc, prc ) secured="TOOLS_EXPORT"{
 		event.paramValue( "blogContent", false );
 
 		// Export Site

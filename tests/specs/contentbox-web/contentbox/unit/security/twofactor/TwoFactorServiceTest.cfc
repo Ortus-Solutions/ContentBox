@@ -16,6 +16,9 @@ component extends="tests.resources.BaseTest" {
 	// executes after all suites+specs in the run() method
 	function afterAll(){
 		super.afterAll();
+		// The specs register a mock named "email", put the real provider back for later bundles
+		getInstance( "TwoFactorService@contentbox" )
+			.registerProvider( getInstance( "EmailTwoFactorProvider@contentbox-email-twofactor" ) );
 		structDelete( cookie, "CONTENTBOX_2FACTOR_DEVICE" );
 	}
 

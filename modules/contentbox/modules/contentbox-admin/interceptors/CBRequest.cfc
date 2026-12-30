@@ -65,6 +65,9 @@ component extends="coldbox.system.Interceptor" {
 		// Sidemenu collapsed
 		prc.sideMenuClass    = "";
 
+		// cbsecurity only sets the user on authenticated requests, so make sure an (anonymous) author is always in the prc
+		param prc.oCurrentAuthor = variables.securityService.getAuthorSession();
+
 		// Is sidemenu collapsed for user?
 		if ( prc.oCurrentAuthor.getPreference( "sidemenuCollapse", false ) == "true" ) {
 			prc.sideMenuClass = "sidebar-mini";
