@@ -14,6 +14,7 @@ component accessors="true" singleton {
 	 */
 	property name="log" inject="logbox:logger:{this}";
 	property name="settingService" inject="settingservice@contentbox";
+	property name="siteService" inject="provider:siteService@contentbox";
 
 	/**
 	 * --------------------------------------------------------------------------
@@ -132,6 +133,62 @@ component accessors="true" singleton {
 	function getCoreMediaRoot( required boolean absolute = false ){
 		var mRoot = variables.settingService.getSetting( "cb_media_directoryRoot", variables.DEFAULT_MEDIA_ROOT );
 		return ( arguments.absolute ? expandPath( mRoot ) : mRoot );
+	}
+
+	/**
+	 * Verify a requested media path. Every public media request goes through it.
+	 *
+	 * @mediaPath The requested path, after URL decoding: "path" or "disk:path"
+	 *
+	 * @return The path to hand to the media provider, or an empty string if the request must be refused
+	 */
+	string function resolveMediaPath( required string mediaPath ) {
+		var disk = "";
+		var path = arguments.mediaPath;
+
+		if ( find( ":", path ) ) {
+			disk = listFirst( path, ":" );
+			path = listRest( path, ":" );
+			if ( !isMediaDisk( disk ) ) {
+				return "";
+			}
+		}
+
+		// No second colon or drive letter, backslashes, control characters or absolute paths.
+		// A regex, because chr( 0 ) is an empty string on Lucee
+		if (
+			!len( path ) || find( ":", path ) || find( "\", path ) || reFind( "[[:cntrl:]]", path ) || left( path, 1 ) == "/"
+		) {
+			return "";
+		}
+
+		// No segment made only of dots and spaces, like ".." which some file systems also read from ".. "
+		for ( var segment in listToArray( path, "/" ) ) {
+			if ( reFind( "^[. ]+$", segment ) ) {
+				return "";
+			}
+		}
+
+		return arguments.mediaPath;
+	}
+
+	/**
+	 * Is this a cbfs disk that public media URLs may read: the "contentbox" disk or the media disk of a site
+	 *
+	 * @disk The disk name
+	 */
+	boolean function isMediaDisk( required string disk ) {
+		if ( arguments.disk == "contentbox" ) {
+			return true;
+		}
+
+		for ( var site in variables.siteService.getAll() ) {
+			if ( compareNoCase( site.getMediaDisk() ?: "", arguments.disk ) == 0 ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 }

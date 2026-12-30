@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+-   [CONTENTBOX-1617](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1617) - Public `/__media/` requests could read files outside the media folder. Paths are now validated, only the `contentbox` disk and the media disks of your sites can be named, and refused or missing files answer a real `404`
+
 ## [6.3.5] - 2026-12-23
 
 ### Fixed
