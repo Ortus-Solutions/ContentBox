@@ -51,6 +51,74 @@ component extends="cborm.models.VirtualEntityService" singleton {
 	}
 
 	/**
+	 * Verify if a login must be refused because of too many failed attempts. Shared by the admin and the API.
+	 *
+	 * @username The username trying to log in
+	 * @ip       The client IP address
+	 *
+	 * @return What is locked out: "ip", "username", or an empty string if the login may proceed
+	 */
+	string function getLockout( required string username, required string ip ) {
+		if ( !variables.settingService.getSetting( "cb_security_login_blocker" ) ) {
+			return "";
+		}
+		// Forget the attempts whose block time has passed
+		reset();
+
+		if ( isBlocked( findOrNew( arguments.ip ) ) ) {
+			return "ip";
+		}
+		return isBlocked( findOrNew( arguments.username ) ) ? "username" : "";
+	}
+
+	/**
+	 * Count a failed login against the username and the client IP
+	 *
+	 * @username The username that failed to log in
+	 * @ip       The client IP address
+	 */
+	LoginTrackerService function recordFailedLogin( required string username, required string ip ) {
+		if ( !variables.settingService.getSetting( "cb_security_login_blocker" ) ) {
+			return this;
+		}
+
+		for ( var value in [ arguments.ip, arguments.username ] ) {
+			var oAttempt = findOrNew( value );
+			oAttempt.setAttempts( oAttempt.getAttempts() + 1 );
+			oAttempt.setCreatedDate( now() );
+			save( oAttempt );
+		}
+
+		return this;
+	}
+
+	/**
+	 * Clear the failed attempts after a successful login and remember where it came from
+	 *
+	 * @username The username that logged in
+	 * @ip       The client IP address
+	 */
+	LoginTrackerService function recordSuccessfulLogin( required string username, required string ip ) {
+		if ( !variables.settingService.getSetting( "cb_security_login_blocker" ) ) {
+			return this;
+		}
+
+		// Keep one success record per username, so the IP record is removed
+		var aIPAttempts = findAllByValue( arguments.ip );
+		if ( arrayLen( aIPAttempts ) ) {
+			delete( aIPAttempts[ 1 ] );
+		}
+
+		var oAttempt = findOrNew( arguments.username );
+		oAttempt.setLastLoginSuccessIP( arguments.ip );
+		oAttempt.setCreatedDate( now() );
+		oAttempt.setAttempts( 0 );
+		save( oAttempt );
+
+		return this;
+	}
+
+	/**
 	 * Retrieve all auth logs
 	 *
 	 * @sortOrder The sorting columns.
@@ -164,6 +232,19 @@ component extends="cborm.models.VirtualEntityService" singleton {
 		);
 
 		return this;
+	}
+
+	/**
+	 * Get the tracking record of a username or IP address, or a new one
+	 *
+	 * @value The username or IP address
+	 */
+	private LoginAttempt function findOrNew( required string value ) {
+		// same length as the value column
+		var trackedValue = left( arguments.value, 255 );
+		var aAttempts    = findAllByValue( trackedValue );
+
+		return arrayLen( aAttempts ) ? aAttempts[ 1 ] : new ( { value : trackedValue } );
 	}
 
 }

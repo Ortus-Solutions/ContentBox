@@ -84,5 +84,9 @@
                 }
             }
         }
-    }
+    },
+
+	"429": {
+		"description": "Too many failed login attempts from this username or IP address"
+	}
 }
