@@ -43,6 +43,10 @@ component singleton {
 			prc.mediaPath &= ".#rc.format#";
 		}
 
+		// Never read outside the media root, whatever was requested
+		var requestedPath = prc.mediaPath;
+		prc.mediaPath     = mediaService.resolveMediaPath( requestedPath );
+
 		// Get the media provider
 		var mediaProvider = mediaService.getDefaultProvider();
 		// Check if media path detected
@@ -94,7 +98,8 @@ component singleton {
 		// Announce invalid media
 		var iData = { mediaPath: prc.mediaPath };
 		announce( "cbui_onInvalidMediaRequest", iData );
-		// Render invalid media
+		// Render invalid media. The action turned rendering off, so turn it back on or the 404 is never sent
+		event.noRender( remove = true );
 		event.renderData(
 				data       = "<h1>404: Requested path not found</h1>",
 				statusCode = "404"
