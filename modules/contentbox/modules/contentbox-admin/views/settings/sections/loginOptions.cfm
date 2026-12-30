@@ -159,7 +159,7 @@
 		<div class="form-group">
 			<label class="control-label">Remembered Browsers</label>
 			<div class="controls">
-				<small>Require every remembered and trusted browser to sign in and verify again.</small><br/><br/>
+				<small>Forget every remembered and trusted browser. Current sessions stay signed in until they expire.</small><br/><br/>
 				<a	class="btn btn-default"
 					id="revokeAllRememberTokens"
 					href="#event.buildLink( prc.xehRevokeRememberTokens )#?_csrftoken=#encodeForURL( csrfToken() )#">

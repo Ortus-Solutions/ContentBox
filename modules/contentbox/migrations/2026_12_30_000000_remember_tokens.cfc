@@ -7,6 +7,9 @@ component {
 	include template="./util/MigrationUtils.cfm";
 
 	function up( schema, qb ) {
+		// PostgreSQL needs a lowercase grammar, stop early with a clear message if it is missing
+		requireLowercaseGrammarOnPostgreSQL( schema );
+
 		if ( !schema.hasTable( "cb_rememberToken" ) ) {
 			schema.create(
 				"cb_rememberToken",

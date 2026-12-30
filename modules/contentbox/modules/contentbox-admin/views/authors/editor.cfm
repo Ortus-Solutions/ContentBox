@@ -35,8 +35,8 @@
 									<li>
 										<a	id="revokeRememberTokens"
 											href="#event.buildLink( prc.xehRevokeRememberTokens )#/authorID/#prc.author.getAuthorID()#?_csrftoken=#encodeForURL( csrfToken() )#"
-											title="Sign out all remembered browsers and devices.">
-											<i class="fa fa-sign-out-alt"></i> Revoke Sessions
+											title="Forget all remembered browsers and devices. Current sessions stay signed in until they expire.">
+											<i class="fa fa-sign-out-alt"></i> Revoke Remembered Logins
 										</a>
 									</li>
 								</cfif>

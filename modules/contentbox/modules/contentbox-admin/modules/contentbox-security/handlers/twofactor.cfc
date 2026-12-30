@@ -85,6 +85,8 @@ component extends="baseHandler" {
 			// Remember this browser, if asked to at login
 			if ( isBoolean( authorData.rememberMe ) && authorData.rememberMe ) {
 				variables.securityService.rememberUser( prc.oAuthor );
+			} else {
+				variables.securityService.clearRememberedUser();
 			}
 			// announce valid two factor
 			announce( "cbadmin_onValidTwoFactor", { author: prc.oAuthor } );
