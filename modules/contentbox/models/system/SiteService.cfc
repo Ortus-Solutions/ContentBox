@@ -171,11 +171,7 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 	array function getMediaDisks() {
 		return variables.templateCache.getOrSet(
 			static.MEDIA_DISKS_CACHE_KEY,
-			function() {
-				return arrayMap( getAll(), function( site ) {
-					return arguments.site.getMediaDisk() ?: "";
-				} );
-			}
+			() => getAll().map( ( site ) => arguments.site.getMediaDisk() ?: "" )
 		);
 	}
 
