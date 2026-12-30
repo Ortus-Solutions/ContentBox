@@ -9,26 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+## [6.3.6] - 2026-12-30
 
--   [CONTENTBOX-1613](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1613) - The admin is now guarded in code instead of by database security rules. Two core firewall rules (admin login and file manager) live in code and always run first, and every admin action declares its permission with `secured`. A migration deactivates the security rules ContentBox used to ship, including edited ones; your own rules are kept, but no longer apply to admin pages. The `Reset Rules` button and `securityRules.json` are gone. Editors lose site editing, the user list, permission groups, content templates and latest logins, and can now edit content store items. Reloading caches needs `RELOAD_CACHES` and reloading the application `RELOAD_MODULES`. Custom roles may need permissions added
--   [CONTENTBOX-1608](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1608) - Admin import, export, permission group changes and global password resets now require `TOOLS_IMPORT`, `TOOLS_EXPORT`, `PERMISSIONS_ADMIN` or `AUTHOR_ADMIN`. Editors no longer have access by default
--   [CONTENTBOX-1610](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1610) - Entities now control which fields submitted data can fill. Authors accept only their profile fields and comments only what a commenter writes. IDs, record flags, role and group permissions and core setting flags are set explicitly. Modules that fill those fields through `new()` or `populate()` must pass `ignoreTargetLists = true`
--   The REST API spec marks login and the public reads of entries, pages and content store items as needing no authentication, and its server is a `{siteUrl}` placeholder instead of `127.0.0.1:8589`
--   API docs are built by `box task run build/Build.bx docs` with the DocBox CLI (`bx-docbox`), replacing `build/BuildDocs.cfc` and `commandbox-docbox`. Snapshot docs publish to `contentbox/<version>-snapshot`
+### Security
 
-### Fixed
-
--   [CONTENTBOX-1617](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1617) - Security: public `/__media/` requests could read files outside the media folder. Paths are now validated, only the `contentbox` disk and the media disks of your sites can be named, and refused or missing files answer a real `404`
--   [CONTENTBOX-1616](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1616) - API logins follow the login blocker: after too many wrong passwords `/cbapi/v1/login` answers `429`, and the API and admin share the same attempt counts
--   [CONTENTBOX-1615](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1615) - The dashboard latest edits and latest drafts widgets and the My Profile page no longer fail with `Cannot sort by [contentVersions.createdDate]`
--   [CONTENTBOX-1611](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1611) - Deleting a user who belongs to a permission group no longer fails, and a user no longer cascades deletes to their permission groups
--   [CONTENTBOX-1610](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1610) - Submitted data can no longer change access fields on your own profile, approve an anonymous comment or set record flags. New comments through the REST API are linked to their content and wait for moderation
--   [CONTENTBOX-1612](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1612) - Failed admin logins are stored with their username and client IP again, so the login blocker blocks after `cb_security_max_attempts` wrong passwords
--   [CONTENTBOX-1609](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1609) - The client IP read from proxy headers is only used when it is a real IP address, and the comment moderation and login log screens encode the IPs, emails and usernames they show
--   The REST API (swagger) docs are published again with the API docs: the release workflow looked for them in the wrong test results folder
--   [CONTENTBOX-1602](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1602) - PostgreSQL: `DB_GRAMMAR=PostgresLowercaseGrammar@contentbox-cli` (the grammar ships with contentbox-cli, and `contentbox install` writes it) so the migrations create lowercase names the ORM can find. The migrations now stop with a clear message on PostgreSQL when no lowercase grammar is set, instead of silently creating mixed-case names
--   [CONTENTBOX-1603](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1603) - The admin subscribers page no longer fails on PostgreSQL: the comment subscription grouping selects the content key and title only and loads the content entities separately
+-   [CONTENTBOX-1617](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1617) - Public `/__media/` requests could read files outside the media folder. Paths are now validated, only the `contentbox` disk and the media disks of your sites can be named, and refused or missing files answer a real `404`
 
 ## [6.3.5] - 2026-12-23
 
@@ -162,7 +147,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   [CONTENTBOX-1478](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1478) Remove old tuckey urlrewrite.xml as this is now in the CommandBox Core
 -   [CONTENTBOX-1493](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1493) ContentBox Express removed since we now have CommandBox
 
-[Unreleased]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.5...HEAD
+[Unreleased]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.6...HEAD
+
+[6.3.6]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.5...v6.3.6
 
 [6.3.5]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.4...v6.3.5
 
