@@ -82,11 +82,10 @@ component extends="baseHandler" {
 			}
 			// Call Provider finalize callback, in case something is needed for teardowns
 			oTwoFactorProvider.finalize( rc.twofactorcode, prc.oAuthor );
-			// Set keep me log in remember cookie, if set.
-			variables.securityService.setRememberMe(
-					username = prc.oAuthor.getUsername(),
-					days     = val( authorData.rememberMe )
-				);
+			// Remember this browser, if asked to at login
+			if ( isBoolean( authorData.rememberMe ) && authorData.rememberMe ) {
+				variables.securityService.rememberUser( prc.oAuthor );
+			}
 			// announce valid two factor
 			announce( "cbadmin_onValidTwoFactor", { author: prc.oAuthor } );
 

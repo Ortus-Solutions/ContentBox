@@ -1285,6 +1285,30 @@ VALUES
 UNLOCK TABLES;
 
 
+# Dump of table cb_rememberToken
+# ------------------------------------------------------------
+
+DROP TABLE IF EXISTS `cb_rememberToken`;
+
+CREATE TABLE `cb_rememberToken` (
+  `rememberTokenID` varchar(36) NOT NULL,
+  `createdDate` datetime NOT NULL,
+  `modifiedDate` datetime NOT NULL,
+  `isDeleted` bit(1) NOT NULL DEFAULT b'0',
+  `token` varchar(64) NOT NULL,
+  `tokenType` varchar(20) NOT NULL,
+  `expiration` datetime NOT NULL,
+  `lastUsed` datetime DEFAULT NULL,
+  `FK_authorID` varchar(36) NOT NULL,
+  PRIMARY KEY (`rememberTokenID`),
+  UNIQUE KEY `unq_rememberToken` (`token`),
+  KEY `idx_rememberTokenAuthor` (`FK_authorID`),
+  KEY `idx_rememberTokenExpiration` (`expiration`),
+  CONSTRAINT `fk_rememberToken_author` FOREIGN KEY (`FK_authorID`) REFERENCES `cb_author` (`authorID`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
+
 # Dump of table cb_securityRule
 # ------------------------------------------------------------
 

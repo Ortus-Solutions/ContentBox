@@ -15,6 +15,8 @@ component accessors="true" threadSafe singleton {
 
 	property name="cookieStorage" inject="cookieStorage@cbStorages";
 
+	property name="rememberTokenService" inject="rememberTokenService@contentbox";
+
 	property name="log" inject="logbox:logger:{this}";
 
 	/**
@@ -139,42 +141,60 @@ component accessors="true" threadSafe singleton {
 	/**
 	 * Set a trusted device cookie for a user, usually called if the two factor authentication was valid.
 	 *
-	 * @trustedID The trusted ID to track in the tracking cookie
+	 * @trustedID The author ID to trust on this browser
 	 */
 	TwoFactorService function setTrustedDevice( required trustedID ) {
-		cookieStorage.set(
-				name    = variables.TRUSTED_DEVICE_COOKIE,
-				value   = securityService.encryptIt( arguments.trustedID ),
-				expires = getTrustedDeviceTimespan()
-			);
+		var days = val( getTrustedDeviceTimespan() );
+
+		if ( !days ) {
+			return this;
+		}
+
+		forgetTrustedDevice();
+		securityService.setTokenCookie(
+			variables.TRUSTED_DEVICE_COOKIE,
+			rememberTokenService.createToken( authorService.get( arguments.trustedID ), days, "device" ).rawToken,
+			days
+		);
 		return this;
 	}
 
 	/**
-	 * Verify if the incoming trusted ID is valid
+	 * Verify if this browser is trusted for the author. A trusted browser gets a new token.
 	 *
-	 * @trustedID The trusted ID to verify
+	 * @trustedID The author ID to verify
 	 */
 	boolean function isTrustedDevice( required trustedID ) {
-		var cookieValue = cookieStorage.get( name = variables.TRUSTED_DEVICE_COOKIE, defaultValue = "" );
+		var rawToken = cookieStorage.get( variables.TRUSTED_DEVICE_COOKIE, "" );
+
+		if ( !len( rawToken ) || !val( getTrustedDeviceTimespan() ) ) {
+			return false;
+		}
 
 		try {
-			// decrypt the target id
-			var targetTrustedID = securityService.decryptIt( cookieValue );
-			// Verify they are the same
-			if ( targetTrustedID NEQ arguments.trustedID ) {
-				cookieStorage.delete( variables.TRUSTED_DEVICE_COOKIE );
-				return false;
-			}
-			return true;
-		} catch (Any e) {
-			// Errors on decryption
-			log.error(
-					"Error decrypting trusted id cookie: #e.message# #e.detail#",
-					cookieValue
-				);
+			var trusted = rememberTokenService.validateToken( rawToken, "device" ).getAuthor().getAuthorID() == arguments.trustedID;
+		} catch ( "RememberToken.Invalid" e ) {
+			var trusted = false;
+		}
+
+		if ( trusted ) {
+			setTrustedDevice( arguments.trustedID );
+		} else {
+			forgetTrustedDevice();
+		}
+
+		return trusted;
+	}
+
+	/**
+	 * Delete the trusted device token and cookie of this browser
+	 */
+	private function forgetTrustedDevice() {
+		var rawToken = cookieStorage.get( variables.TRUSTED_DEVICE_COOKIE, "" );
+
+		if ( len( rawToken ) ) {
+			rememberTokenService.revokeToken( rawToken );
 			cookieStorage.delete( variables.TRUSTED_DEVICE_COOKIE );
-			return false;
 		}
 	}
 

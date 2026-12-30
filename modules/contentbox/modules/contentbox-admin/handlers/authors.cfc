@@ -27,6 +27,8 @@ component extends="baseHandler" {
 
 	property name="twoFactorService" inject="twoFactorService@contentbox";
 
+	property name="rememberTokenService" inject="rememberTokenService@contentbox";
+
 	property
 		name="markdownEditor"
 		inject="markdownEditor@contentbox-markdowneditor";
@@ -253,6 +255,24 @@ component extends="baseHandler" {
 	}
 
 	/**
+	 * Sign out every remembered and trusted browser of an author
+	 */
+	function revokeRememberTokens( event, rc, prc ) secured="AUTHOR_ADMIN" {
+		event.paramValue( "authorID", "" );
+		var oAuthor = variables.authorService.get( rc.authorID );
+
+		if ( !oAuthor.isLoaded() || !csrfVerify( event.getValue( "_csrftoken", "" ) ) ) {
+			cbMessagebox().error( "Invalid author or security token, please try again." );
+			return relocate( prc.xehAuthors );
+		}
+
+		var count = variables.rememberTokenService.revokeTokensForAuthor( oAuthor.getAuthorID() );
+		cbMessagebox().info( "Revoked #count# remembered browser(s)." );
+
+		relocate( event = "#prc.cbAdminEntryPoint#.authors.editor", queryString = "authorID=#oAuthor.getAuthorID()#" );
+	}
+
+	/**
 	 * Issue a password reset for the user
 	 */
 	function doPasswordReset( event, rc, prc ) secured="AUTHOR_ADMIN" {
@@ -389,6 +409,7 @@ component extends="baseHandler" {
 		prc.xehContentStoreManager = "#prc.cbAdminEntryPoint#/contentStore/index";
 		prc.xehExport = "#prc.cbAdminEntryPoint#/authors/export";
 		prc.xehPasswordReset = "#prc.cbAdminEntryPoint#/authors/doPasswordReset";
+		prc.xehRevokeRememberTokens = "#prc.cbAdminEntryPoint#/authors/revokeRememberTokens";
 		prc.xehEnrollTwoFactor = "#prc.cbAdminEntryPoint#/security/twofactorEnrollment/process";
 		prc.xehUnenrollTwoFactor = "#prc.cbAdminEntryPoint#/security/twofactorEnrollment/unenroll";
 		prc.xehTwoFactorRelocation = "#prc.cbAdminEntryPoint#/authors/editor/authorID/#rc.authorID###twofactor";

@@ -31,6 +31,15 @@
 										<i class="fa fa-key"></i> Reset Password
 									</a>
 								</li>
+								<cfif prc.oCurrentAuthor.hasPermission( "AUTHOR_ADMIN" )>
+									<li>
+										<a	id="revokeRememberTokens"
+											href="#event.buildLink( prc.xehRevokeRememberTokens )#/authorID/#prc.author.getAuthorID()#?_csrftoken=#encodeForURL( csrfToken() )#"
+											title="Sign out all remembered browsers and devices.">
+											<i class="fa fa-sign-out-alt"></i> Revoke Sessions
+										</a>
+									</li>
+								</cfif>
 							</ul>
 						</div>
 					</cfif>

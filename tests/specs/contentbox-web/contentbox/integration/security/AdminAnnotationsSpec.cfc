@@ -6,7 +6,7 @@ component extends="tests.resources.BaseTest" {
 	// Permission(s) => the actions that need any one of them
 	variables.SECURED = {
 		"SITES_ADMIN"        : "sites.index,sites.editor,sites.save,sites.remove",
-		"AUTHOR_ADMIN"       : "authors.index,authors.indexTable,authors.permissions,authors.new,authors.doNew,authors.remove,authors.doPasswordReset,authors.savePermission,authors.removePermission,authors.savePermissionGroup,authors.removePermissionGroup,authors.doGlobalPasswordReset,authors.export,authors.exportAll,authors.importAll",
+		"AUTHOR_ADMIN"       : "authors.index,authors.indexTable,authors.permissions,authors.new,authors.doNew,authors.remove,authors.doPasswordReset,authors.savePermission,authors.removePermission,authors.savePermissionGroup,authors.removePermissionGroup,authors.doGlobalPasswordReset,authors.revokeRememberTokens,authors.export,authors.exportAll,authors.importAll",
 		"PERMISSIONS_ADMIN"  : "permissionGroups.index,permissionGroups.editor,permissionGroups.save,permissionGroups.remove,permissionGroups.export,permissionGroups.exportAll,permissionGroups.importAll,permissions.index,permissions.save,permissions.remove",
 		"ROLES_ADMIN"        : "roles.index,roles.editor,roles.save,roles.remove",
 		"SECURITYRULES_ADMIN" : "securityRules.index,securityRules.editor,securityRules.save,securityRules.remove,securityRules.apply,securityRules.changeOrder",
@@ -19,7 +19,7 @@ component extends="tests.resources.BaseTest" {
 		"PAGES_ADMIN,PAGES_EDITOR,ENTRIES_ADMIN,ENTRIES_EDITOR,CONTENTSTORE_ADMIN,CONTENTSTORE_EDITOR" : "pages.editorSelector,entries.editorSelector,contentStore.editorSelector",
 		"SYSTEM_AUTH_LOGS"          : "dashboard.latestLogins,settings.authLogs,settings.truncateAuthLogs",
 		"SYSTEM_RAW_SETTINGS"       : "settings.raw,settings.rawtable,settings.saveRaw,settings.remove,settings.mappingDump,settings.viewCached,settings.flushCache,settings.flushSingletons",
-		"SYSTEM_SAVE_CONFIGURATION" : "settings.save,settings.emailTest",
+		"SYSTEM_SAVE_CONFIGURATION" : "settings.save,settings.emailTest,settings.revokeRememberTokens",
 		"THEME_ADMIN"        : "themes.active,themes.index,themes.saveSettings,themes.activate,themes.rebuildRegistry,themes.remove",
 		"GLOBALHTML_ADMIN"   : "globalHTML.index,globalHTML.save",
 		"MENUS_ADMIN"        : "menus.index,menus.editor,menus.save,menus.createMenuItem,menus.menuTable,menus.preview,menus.remove",

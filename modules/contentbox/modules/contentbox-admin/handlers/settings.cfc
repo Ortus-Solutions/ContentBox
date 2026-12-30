@@ -27,6 +27,8 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 
 	property name="twoFactorService" inject="twoFactorService@contentbox";
 
+	property name="rememberTokenService" inject="rememberTokenService@contentbox";
+
 	/**
 	 * Settings manager
 	 *
@@ -36,6 +38,7 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 		// Exit Handler
 		prc.xehSaveSettings = "#prc.cbAdminEntryPoint#.settings.save";
 		prc.xehEmailTest = "#prc.cbAdminEntryPoint#.settings.emailTest";
+		prc.xehRevokeRememberTokens = "#prc.cbAdminEntryPoint#.settings.revokeRememberTokens";
 		// Get All registered editors so we can display them
 		prc.editors = variables.editorService.getRegisteredEditorsMap();
 		// Get All registered markups so we can display them
@@ -121,6 +124,20 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 
 		// relocate back to editor
 		cbMessageBox().info( "Settings saved!" );
+
+		relocate( prc.xehSettings );
+	}
+
+	/**
+	 * Sign out every remembered and trusted browser
+	 */
+	function revokeRememberTokens( event, rc, prc ) secured="SYSTEM_SAVE_CONFIGURATION" {
+		if ( !csrfVerify( event.getValue( "_csrftoken", "" ) ) ) {
+			cbMessageBox().error( "Invalid security token, please try again." );
+		} else {
+			var count = variables.rememberTokenService.revokeAllTokens();
+			cbMessageBox().info( "Revoked #count# remembered browser(s)." );
+		}
 
 		relocate( prc.xehSettings );
 	}
