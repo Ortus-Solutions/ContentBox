@@ -25,6 +25,11 @@ component
 	property name="themeService" inject="provider:themeService@contentbox";
 	property name="mediaService" inject="provider:mediaService@contentbox";
 
+	property name="templateCache" inject="cachebox:template";
+
+	// Cache key of the media disks in use by sites
+	variables.MEDIA_DISKS_CACHE_KEY = "contentbox-media-disks";
+
 	/**
 	 * Constructor
 	 */
@@ -101,6 +106,7 @@ component
 
 		// flush cache to rebuild site settings
 		variables.settingService.flushSettingsCache();
+		clearMediaDisks();
 
 		return arguments.site;
 	}
@@ -182,6 +188,32 @@ component
 			super.delete( arguments.site );
 		}
 
+		clearMediaDisks();
+
+		return this;
+	}
+
+	/**
+	 * The cbfs disks that sites use for their media. Cached until a site is saved or deleted.
+	 *
+	 * @return Array of disk names
+	 */
+	array function getMediaDisks(){
+		return variables.templateCache.getOrSet(
+			variables.MEDIA_DISKS_CACHE_KEY,
+			function(){
+				return arrayMap( getAll(), function( site ){
+					return arguments.site.getMediaDisk() ?: "";
+				} );
+			}
+		);
+	}
+
+	/**
+	 * Forget the cached media disks
+	 */
+	SiteService function clearMediaDisks(){
+		variables.templateCache.clear( variables.MEDIA_DISKS_CACHE_KEY );
 		return this;
 	}
 
@@ -432,6 +464,7 @@ component
 
 		// Rebuild Settings Cache
 		variables.settingService.flushSettingsCache();
+		clearMediaDisks();
 
 		return arguments.importLog.toString();
 	}

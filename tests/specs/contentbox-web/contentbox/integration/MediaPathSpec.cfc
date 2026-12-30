@@ -25,6 +25,43 @@ component extends="tests.resources.BaseTest" {
 				beforeEach(
 					() => {
 						setup();
+						// Rolled back sites must not linger in the cache
+						getInstance( "siteService@contentbox" ).clearMediaDisks();
+					}
+				);
+
+				afterEach(
+					() => {
+						getInstance( "siteService@contentbox" ).clearMediaDisks();
+					}
+				);
+
+				it(
+					"caches the media disks until a site is saved or deleted",
+					() => {
+						withRollback(
+							() => {
+								var siteService = getInstance( "siteService@contentbox" );
+								expect( mediaService.isMediaDisk( "temp" ) ).toBeFalse();
+
+								var site = siteService.new( {
+									name        : "Media Disk Test",
+									slug        : "media-disk-test",
+									domain      : "mediadisk.test",
+									domainRegex : "mediadisk\.test",
+									homepage    : "cbBlog",
+									activeTheme : "default",
+									mediaDisk   : "temp"
+								} );
+								siteService.save( site );
+								ormFlush();
+								expect( mediaService.isMediaDisk( "temp" ) ).toBeTrue( "Saving did not clear the cache" );
+
+								siteService.delete( site );
+								ormFlush();
+								expect( mediaService.isMediaDisk( "temp" ) ).toBeFalse( "Deleting did not clear the cache" );
+							}
+						);
 					}
 				);
 
