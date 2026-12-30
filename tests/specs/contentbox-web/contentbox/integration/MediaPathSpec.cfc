@@ -62,7 +62,7 @@ component extends="tests.resources.BaseTest" {
 				it(
 					"rejects anything that could leave the media root",
 					() => {
-						[
+						var paths = [
 							"",
 							"..",
 							"../canary.txt",
@@ -79,9 +79,10 @@ component extends="tests.resources.BaseTest" {
 							"contentbox:/etc/passwd",
 							"logo.png#urlDecode( "%00" )#.txt",
 							"logo.png#chr( 10 )#.txt"
-						].each( ( path ) => {
+						];
+						for ( var path in paths ) {
 							expect( mediaService.resolveMediaPath( path ) ).toBe( "", "Accepted [#path#]" );
-						} );
+						}
 					}
 				);
 
@@ -91,18 +92,19 @@ component extends="tests.resources.BaseTest" {
 						// Stubbed so a regression fails here instead of streaming the file into the test report
 						var provider = prepareMock( mediaService.getDefaultProvider() ).$( "deliverMedia" );
 
-						[
+						var paths = [
 							"%2e%2e%2fmedia-path-canary.txt",
 							"%2e%2e%5cmedia-path-canary.txt",
 							"contentbox:..%2fmedia-path-canary.txt",
 							"temp:media-path-canary.txt"
-						].each( ( path ) => {
+						];
+						for ( var path in paths ) {
 							setup();
 							var event = this.get( "__media/#path#" );
 							expect( provider.$never( "deliverMedia" ) ).toBeTrue( "Served [#path#]" );
 							expect( event.getRenderData().statusCode ).toBe( 404 );
 							expect( event.isNoRender() ).toBeFalse( "The 404 is never sent" );
-						} );
+						}
 					}
 				);
 			}
