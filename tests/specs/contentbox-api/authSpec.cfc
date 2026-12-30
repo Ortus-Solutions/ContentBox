@@ -152,6 +152,62 @@ component extends="tests.resources.BaseApiTest" {
 				);
 
 				story(
+					"Repeated failed API logins are locked out like admin logins",
+					() => {
+						beforeEach(
+							( currentSpec ) => {
+								loginTracker = getInstance( "loginTrackerService@contentbox" );
+								loginTracker.truncate();
+								allowedFailures = getInstance( "settingService@contentbox" ).getSetting( "cb_security_max_attempts" );
+							}
+						);
+						afterEach(
+							( currentSpec ) => {
+								loginTracker.truncate();
+							}
+						);
+
+						var badLogin = ( username ) => {
+							// Each attempt is its own request
+							setup();
+							return this.post( "/cbapi/v1/login", { username: username, password: "wrong" } ).getPrivateValue( "Response" );
+						};
+						var goodLogin = () => {
+							setup();
+							return this.post(
+								"/cbapi/v1/login",
+								{ username: variables.testAdminUsername, password: variables.testAdminPassword }
+							).getPrivateValue( "Response" );
+						};
+
+						it( "answers 429 after too many failures, even with the right password", () => {
+							for ( var i = 1; i <= allowedFailures; i++ ) {
+								expect( badLogin( variables.testAdminUsername ).getStatusCode() ).toBe( 401 );
+							}
+							var response = goodLogin();
+							expect( response.getStatusCode() ).toBe( 429 );
+							expect( response.getData() ).notToHaveKey( "tokens" );
+						} );
+
+						it( "locks out an address that guesses many usernames", () => {
+							for ( var i = 1; i <= allowedFailures; i++ ) {
+								badLogin( "nobody#i#" );
+							}
+							expect( goodLogin().getStatusCode() ).toBe( 429 );
+						} );
+
+						it( "clears the count after a successful login", () => {
+							for ( var i = 1; i < allowedFailures; i++ ) {
+								badLogin( variables.testAdminUsername );
+							}
+							expect( goodLogin().getStatusCode() ).toBe( 200 );
+							expect( badLogin( variables.testAdminUsername ).getStatusCode() ).toBe( 401 );
+							expect( goodLogin().getStatusCode() ).toBe( 200 );
+						} );
+					}
+				);
+
+				story(
 					"I want to be able to logout from the system using my JWT token",
 					() => {
 						given(

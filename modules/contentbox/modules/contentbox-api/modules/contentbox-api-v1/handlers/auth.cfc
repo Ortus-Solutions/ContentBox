@@ -5,6 +5,8 @@ component extends="baseHandler" {
 	// DI
 	property name="securityService" inject="securityService@contentbox";
 
+	property name="loginTrackerService" inject="loginTrackerService@contentbox";
+
 	/**
 	 * Login to ContentBox and get your JWT Token
 	 *
@@ -20,10 +22,23 @@ component extends="baseHandler" {
 		param rc.excludes = "";
 		param rc.ignoreDefaults = false;
 
+		// The login blocker counts API and admin logins together
+		var realIP = variables.securityService.getRealIP();
+		if ( len( variables.loginTrackerService.getLockout( rc.username, realIP ) ) ) {
+			prc.response.setErrorMessage( "Too many failed login attempts, please try again later", 429 );
+			return;
+		}
+
 		// Let's try to get log them in
-		prc.tokens = jwtAuth().attempt( rc.username, rc.password );
+		try {
+			prc.tokens = jwtAuth().attempt( rc.username, rc.password );
+		} catch ( "InvalidCredentials" e ) {
+			variables.loginTrackerService.recordFailedLogin( rc.username, realIP );
+			rethrow;
+		}
 
 		// If we get here, credentials are good to go!
+		variables.loginTrackerService.recordSuccessfulLogin( rc.username, realIP );
 
 		// Verify if user needs to reset their password?
 		if ( prc.oCurrentAuthor.getIsPasswordReset() ) {

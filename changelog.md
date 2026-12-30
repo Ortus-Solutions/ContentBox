@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+-   [CONTENTBOX-1616](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1616) - API logins follow the login blocker: after too many wrong passwords `/cbapi/v1/login` answers `429`, and the API and admin share the same attempt counts
 -   [CONTENTBOX-1615](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1615) - The dashboard latest edits and latest drafts widgets and the My Profile page no longer fail with `Cannot sort by [contentVersions.createdDate]`
 -   [CONTENTBOX-1611](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1611) - Deleting a user who belongs to a permission group no longer fails, and a user no longer cascades deletes to their permission groups
 -   [CONTENTBOX-1610](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1610) - Submitted data can no longer change access fields on your own profile, approve an anonymous comment or set record flags. New comments through the REST API are linked to their content and wait for moderation
