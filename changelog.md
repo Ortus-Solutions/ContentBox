@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.3.6] - 2026-12-30
+
 ### Security
 
 -   [CONTENTBOX-1617](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1617) - Public `/__media/` requests could read files outside the media folder. Paths are now validated, only the `contentbox` disk and the media disks of your sites can be named, and refused or missing files answer a real `404`
@@ -145,7 +147,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   [CONTENTBOX-1478](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1478) Remove old tuckey urlrewrite.xml as this is now in the CommandBox Core
 -   [CONTENTBOX-1493](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1493) ContentBox Express removed since we now have CommandBox
 
-[Unreleased]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.5...HEAD
+[Unreleased]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.6...HEAD
+
+[6.3.6]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.5...v6.3.6
 
 [6.3.5]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.4...v6.3.5
 
