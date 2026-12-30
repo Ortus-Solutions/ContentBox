@@ -734,38 +734,23 @@ component extends="cborm.models.VirtualEntityService" singleton {
 		numeric max   = 25,
 		string siteID = ""
 	) {
-		// Get only active content joins
-		return newCriteria()
-			.createAlias(
-				associationName = "contentVersions",
-				alias           = "ac",
-				withClause      = getRestrictions().isTrue( "ac.isActive" )
-			)
-			.when(
-				!isNull( arguments.isPublished ),
-				function( c ) {
-					c.isEq( "isPublished", javacast( "boolean", isPublished ) );
-				}
-			)
-			.when(
-				!isNull( arguments.siteID ),
-				function( c ) {
-					c.isEq( "site.siteID", siteID );
-				}
-			)
-			.when(
-				!isNull( arguments.author ),
-				function( c ) {
-					c.isEq( "ac.author", author );
-				}
-			)
-			// isPublished filter
-
-			// Site Filter
-
-			// author filter
-
-			.list( max = arguments.max, sortOrder = "ac.createdDate desc" );
+		// Start from the active versions: there is one per content item, so their dates can be sorted on.
+		// A content item has many versions, so it cannot be sorted by them itself.
+		return variables.contentVersionService
+			.newCriteria()
+			.createAlias( "relatedContent", "content" )
+			.isTrue( "isActive" )
+			.when( !isNull( arguments.isPublished ), ( c ) => {
+				c.isEq( "content.isPublished", javacast( "boolean", isPublished ) );
+			} )
+			.when( len( arguments.siteID ), ( c ) => {
+				c.isEq( "content.site.siteID", siteID );
+			} )
+			.when( !isNull( arguments.author ), ( c ) => {
+				c.isEq( "author", author );
+			} )
+			.list( max = arguments.max, sortOrder = "createdDate desc" )
+			.map( ( version ) => version.getRelatedContent() );
 	}
 
 	/**
