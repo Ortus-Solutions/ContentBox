@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.3.7] - 2026-12-30
+
 ### Fixed
 
 -   [CONTENTBOX-1606](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1606) - Security hardening of the two factor enrollment actions
@@ -154,7 +156,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   [CONTENTBOX-1478](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1478) Remove old tuckey urlrewrite.xml as this is now in the CommandBox Core
 -   [CONTENTBOX-1493](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1493) ContentBox Express removed since we now have CommandBox
 
-[Unreleased]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.6...HEAD
+[Unreleased]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.7...HEAD
+
+[6.3.7]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.6...v6.3.7
 
 [6.3.6]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.5...v6.3.6
 
