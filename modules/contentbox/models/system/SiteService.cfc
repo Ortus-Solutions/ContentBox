@@ -32,7 +32,9 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 	property name="templateCache" inject="cachebox:template";
 
 	// Cache key of the media disks in use by sites
-	variables.MEDIA_DISKS_CACHE_KEY = "contentbox-media-disks";
+	static {
+		MEDIA_DISKS_CACHE_KEY = "contentbox-media-disks";
+	}
 
 	/**
 	 * Constructor
@@ -168,7 +170,7 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 	 */
 	array function getMediaDisks() {
 		return variables.templateCache.getOrSet(
-			variables.MEDIA_DISKS_CACHE_KEY,
+			static.MEDIA_DISKS_CACHE_KEY,
 			function() {
 				return arrayMap( getAll(), function( site ) {
 					return arguments.site.getMediaDisk() ?: "";
@@ -181,7 +183,7 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 	 * Forget the cached media disks
 	 */
 	SiteService function clearMediaDisks() {
-		variables.templateCache.clear( variables.MEDIA_DISKS_CACHE_KEY );
+		variables.templateCache.clear( static.MEDIA_DISKS_CACHE_KEY );
 		return this;
 	}
 
