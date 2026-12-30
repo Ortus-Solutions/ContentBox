@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+-   Secret settings are never shown, exported or printed by setting tags, and the encryption keys cannot be changed from the admin, the API or an import
+-   Logins only redirect to addresses on the same site
+-   The WordPress and BlogCFC importers use bound query parameters, and only accept a plain table prefix
+
+### Removed
+
+-   The Mango Blog and MachBlog importers
+
 ## [6.3.7] - 2026-12-30
 
 ### Fixed

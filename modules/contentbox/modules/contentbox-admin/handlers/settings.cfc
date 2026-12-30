@@ -68,7 +68,9 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 				subject  = "ContentBox Test",
 				server   = rc.cb_site_mail_server,
 				username = rc.cb_site_mail_username,
-				password = rc.cb_site_mail_password,
+				password = rc.cb_site_mail_password == "********"
+					? variables.settingsService.getSetting( "cb_site_mail_password" )
+					: rc.cb_site_mail_password,
 				port     = rc.cb_site_mail_smtp,
 				useTLS   = rc.cb_site_mail_tls,
 				useSSL   = rc.cb_site_mail_ssl,
@@ -198,10 +200,14 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 	 * Export a setting
 	 */
 	function export( event, rc, prc ) secured="TOOLS_EXPORT"{
-		return variables
-			.settingsService
-			.get( event.getValue( "settingID", 0 ) )
-			.getMemento();
+		var setting = variables.settingsService.get( event.getValue( "settingID", 0 ) );
+		var memento = setting.getMemento();
+
+		if ( setting.isLoaded() && variables.settingsService.isSecretSetting( setting.getName() ) ) {
+			memento.value = "********";
+		}
+
+		return memento;
 	}
 
 	/**
@@ -214,6 +220,10 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 			return rc
 				.settingID
 				.listToArray()
+				.filter( function( id ) {
+					var setting = variables.settingsService.get( arguments.id );
+					return !setting.isLoaded() || !variables.settingsService.isSecretSetting( setting.getName() );
+				} )
 				.map(
 					function( id ) {
 						return variables
@@ -271,12 +281,29 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 		// params
 		event.paramValue( "page", 1 ).paramValue( "isCore", false );
 
+		var target = settingsService.get( rc.settingID );
+		var name   = target.isLoaded() ? target.getName() : event.getValue( "name", "" );
+
+		if (
+			variables.settingsService.isProtectedSetting( name ) ||
+			variables.settingsService.isProtectedSetting( event.getValue( "name", name ) )
+		) {
+			cbMessageBox().setMessage( "warning", "That setting is managed by ContentBox and cannot be changed." );
+			return relocate( event = prc.xehRawSettings, queryString = "page=#rc.page#" );
+		}
+
+		// The mask means the secret stays as it is
+		var excluded = "settingID";
+		if ( !variables.settingsService.isWritableValue( name, event.getValue( "value", "" ) ) ) {
+			excluded = "settingID,value";
+		}
+
 		// populate and get setting
 		var setting = populate(
-			model                = settingsService.get( rc.settingID ),
+			model                = target,
 			composeRelationships = true,
 			nullEmptyInclude     = "site",
-			exclude              = "settingID"
+			exclude              = excluded
 		);
 
 		// Only raw settings admins reach this action
@@ -299,8 +326,12 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 	function remove( event, rc, prc ) secured="SYSTEM_RAW_SETTINGS" {
 		// announce event
 		announce( "cbadmin_preSettingRemove", { settingID: rc.settingID } );
+		var target = settingsService.get( rc.settingID );
+
 		// delete by id
-		if ( !settingsService.deleteByID( rc.settingID ) ) {
+		if ( target.isLoaded() && variables.settingsService.isProtectedSetting( target.getName() ) ) {
+			cbMessageBox().setMessage( "warning", "That setting is managed by ContentBox and cannot be removed." );
+		} else if ( !settingsService.deleteByID( rc.settingID ) ) {
 			cbMessageBox().setMessage( "warning", "Invalid Setting detected!" );
 		} else {
 			// announce event
@@ -350,6 +381,13 @@ component extends="baseHandler" secured="SYSTEM_TAB" {
 		var cacheKey = settingsService.getSettingsCacheKey();
 		// get Cached Settings
 		prc.settings = cache.get( cacheKey );
+		if ( !isNull( prc.settings ) ) {
+			prc.settings        = duplicate( prc.settings );
+			prc.settings.global = variables.settingsService.redactSecrets( prc.settings.global );
+			for ( var site in prc.settings.sites ) {
+				prc.settings.sites[ site ] = variables.settingsService.redactSecrets( prc.settings.sites[ site ] );
+			}
+		}
 		prc.metadata = cache.getCachedObjectMetadata( cacheKey );
 
 		event.setView( view = "settings/viewCached", layout = "ajax" );

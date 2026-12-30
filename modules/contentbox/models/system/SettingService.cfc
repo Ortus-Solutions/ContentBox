@@ -35,6 +35,15 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 	 */
 	property name="CBReadyFlag" default="false" type="boolean";
 	// Global Setting Defaults
+	static {
+		// Settings whose value is never shown, exported or printed in content
+		SECRET_SETTINGS    = [ "cb_enc_key", "cb_salt", "cb_site_mail_password" ];
+		// Settings that are also never changed by the admin, the API or an import
+		PROTECTED_SETTINGS = [ "cb_enc_key", "cb_salt" ];
+		// What is shown instead of a secret value. Saving it back keeps the current value.
+		SECRET_MASK        = "********";
+	}
+
 	this.DEFAULTS = {
 		// ContentBox Global Version
 		"cb_version"                           : "@version.number@+@build.number@",
@@ -612,7 +621,7 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 			.memento
 			.filter(
 				function( key, value ) {
-					return settings.keyExists( key );
+					return settings.keyExists( key ) && isWritableValue( key, value );
 				}
 			)
 			// Only save, saveable keys
@@ -733,11 +742,55 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 	 * Get all data prepared for export
 	 */
 	array function getAllForExport() {
-		return getAll().map(
-				function( thisItem ) {
-					return thisItem.getMemento( profile = "export" );
-				}
-			);
+		return getAll()
+			.filter( ( thisItem ) => !isSecretSetting( arguments.thisItem.getName() ) )
+			.map( ( thisItem ) => arguments.thisItem.getMemento( profile = "export" ) );
+	}
+
+	/**
+	 * Is the value of this setting secret
+	 *
+	 * @name The setting name
+	 */
+	boolean function isSecretSetting( required string name ) {
+		return static.SECRET_SETTINGS.findNoCase( arguments.name ) > 0;
+	}
+
+	/**
+	 * Is this setting managed by ContentBox only
+	 *
+	 * @name The setting name
+	 */
+	boolean function isProtectedSetting( required string name ) {
+		return static.PROTECTED_SETTINGS.findNoCase( arguments.name ) > 0;
+	}
+
+	/**
+	 * May this value be written by a user. Protected settings never, and the mask is not a new secret.
+	 *
+	 * @name  The setting name
+	 * @value The incoming value
+	 */
+	boolean function isWritableValue( required string name, any value = "" ) {
+		if ( isProtectedSetting( arguments.name ) ) {
+			return false;
+		}
+		return !( isSecretSetting( arguments.name ) && isSimpleValue( arguments.value ) && arguments.value == static.SECRET_MASK );
+	}
+
+	/**
+	 * A copy of the settings with the secret values masked. Empty values stay empty.
+	 *
+	 * @settings The settings, keyed by name
+	 */
+	struct function redactSecrets( required struct settings ) {
+		var redacted = structCopy( arguments.settings );
+		for ( var name in static.SECRET_SETTINGS ) {
+			if ( redacted.keyExists( name ) && len( redacted[ name ] ) ) {
+				redacted[ name ] = static.SECRET_MASK;
+			}
+		}
+		return redacted;
 	}
 
 	/**
@@ -798,6 +851,11 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 		transaction {
 			// iterate and import
 			for ( var thisSetting in arguments.importData ) {
+				if ( !isWritableValue( thisSetting.name, thisSetting.value ) ) {
+					arguments.importLog.append( "Skipping protected setting: #thisSetting.name#<br>" );
+					continue;
+				}
+
 				// Site Setting or Global Setting
 				var oSetting = findWhere(
 					{

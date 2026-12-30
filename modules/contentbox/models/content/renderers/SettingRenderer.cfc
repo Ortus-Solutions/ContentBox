@@ -79,6 +79,8 @@ component accessors="true" extends  ="BaseRenderer" {
 						resource = listFirst( resource, "@" );
 					}
 					thisValue = variables.cbResourceService.getResource( resource = resource, bundle = bundle );
+				} else if ( settingService.isSecretSetting( trim( thisSetting ) ) ) {
+					thisValue = "********";
 				} else {
 					// Normal Setting
 					thisValue = settingService.getSetting(

@@ -123,7 +123,7 @@ component extends="baseHandler" {
 			);
 
 			// check if securedURL came in?
-			if ( len( rc._securedURL ) ) {
+			if ( variables.securityService.isSafeRedirect( rc._securedURL ) ) {
 				relocate( uri = rc._securedURL );
 			} else {
 				relocate( "#prc.cbAdminEntryPoint#.dashboard" );
