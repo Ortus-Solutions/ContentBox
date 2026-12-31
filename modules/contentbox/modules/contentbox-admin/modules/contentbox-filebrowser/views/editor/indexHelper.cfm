@@ -130,8 +130,9 @@ jQuery(document).ready(function(){
 
 	// selecting revert will create the img html tag complete with
 	// image source attribute, read from the imageFile form field
+	var originalImage = jQuery("##croppedImage img").attr('src');
 	jQuery("##revert_btn").click(function() {
-		var htmlImg = '<img src="' + jQuery('input[name=imageFile]').val()
+		var htmlImg = '<img src="' + originalImage
 				+ '" id="cropbox" class="img-scaled" />';
 		jQuery('##croppedImage').html(htmlImg,{}, function(){
 			imgEdited.prop('checked', false)

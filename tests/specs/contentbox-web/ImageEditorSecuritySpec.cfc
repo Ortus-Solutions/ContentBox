@@ -54,6 +54,56 @@ component extends="tests.resources.BaseApiTest" {
 				expect( fileExists( expandPath( "/root/modules_app/contentbox-custom/zz_editor_up.png" ) ) ).toBeFalse();
 			} );
 
+			it( "keeps paths inside the media disk", function(){
+				var disk    = getInstance( "DiskService@cbfs" ).get( "contentbox" );
+				var sibling = disk.buildDiskPath( "" ).reReplace( "[/\\]+$", "" ) & "-private";
+				if ( !directoryExists( sibling ) ) {
+					directoryCreate( sibling );
+				}
+				fileWrite( sibling & "/secret.png", toBinary( variables.PNG ) );
+
+				try {
+					for ( var action in [ "index", "info" ] ) {
+						setup();
+						loginUser();
+						var event = post(
+							route  = "cbFileBrowser/editor/" & action,
+							params = { imagePath : sibling & "/secret.png", filePath : sibling & "/secret.png" }
+						);
+						expect( event.getRenderData().statusCode ).toBe( 400 );
+					}
+
+					setup();
+					loginUser();
+					post(
+						route  = "cbFileBrowser/editor/imageSave",
+						params = { imgData : "data:image/png;base64," & variables.PNG, saveAs : sibling & "/written.png" }
+					);
+					expect( fileExists( sibling & "/written.png" ) ).toBeFalse();
+				} finally {
+					directoryDelete( sibling, true );
+					var junk = disk.buildDiskPath( listFirst( sibling.replace( "\", "/", "all" ), "/" ) );
+					if ( directoryExists( junk ) ) {
+						directoryDelete( junk, true );
+					}
+				}
+			} );
+
+			it( "saves in the format of the new extension", function(){
+				var disk = getInstance( "DiskService@cbfs" ).get( "contentbox" );
+				for ( var expected in [ { name : "zz-format.jpg", magic : "FFD8" }, { name : "zz-format.gif", magic : "4749" } ] ) {
+					setup();
+					loginUser();
+					post(
+						route  = "cbFileBrowser/editor/imageSave",
+						params = { imgData : "data:image/png;base64," & variables.PNG, saveAs : expected.name }
+					);
+					var written = binaryEncode( disk.getAsBinary( expected.name ), "hex" );
+					disk.delete( expected.name );
+					expect( left( written, 4 ) ).toBe( expected.magic );
+				}
+			} );
+
 			it( "does not open images outside the media disk", function(){
 				for ( var action in [ "index", "info" ] ) {
 					setup();
