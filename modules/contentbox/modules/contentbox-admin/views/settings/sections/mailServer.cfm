@@ -50,7 +50,7 @@
             <small>Optional mail server password to use or it defaults to the settings in the ColdFusion Administrator</small><br/>
             #html.passwordField(
                 name="cb_site_mail_password",
-                value=prc.cbSettings.cb_site_mail_password,
+                value=len( prc.cbSettings.cb_site_mail_password ) ? "********" : "",
                 class="form-control",
                 title="The optional mail server password to use."
             )#

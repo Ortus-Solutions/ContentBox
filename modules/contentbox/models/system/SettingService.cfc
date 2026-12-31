@@ -35,6 +35,17 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 	 */
 	property name="CBReadyFlag" default="false" type="boolean";
 	// Global Setting Defaults
+	static {
+		// Settings whose value is never shown, exported or printed in content
+		SECRET_SETTINGS    = [ "cb_enc_key", "cb_salt", "cb_site_mail_password" ];
+		// Settings that are also never changed by the admin, the API or an import
+		PROTECTED_SETTINGS = [ "cb_enc_key", "cb_salt" ];
+		// What is shown instead of a secret value. Saving it back keeps the current value.
+		SECRET_MASK        = "********";
+		// Where the mail password is sent. A saved password is never reused when these change.
+		MAIL_DESTINATION   = [ "cb_site_mail_server", "cb_site_mail_smtp", "cb_site_mail_tls", "cb_site_mail_ssl" ];
+	}
+
 	this.DEFAULTS = {
 		// ContentBox Global Version
 		"cb_version"                           : "@version.number@+@build.number@",
@@ -614,7 +625,7 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 			.memento
 			.filter(
 				function( key, value ) {
-					return settings.keyExists( key );
+					return settings.keyExists( key ) && isWritableValue( key, value );
 				}
 			)
 			// Only save, saveable keys
@@ -735,11 +746,79 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 	 * Get all data prepared for export
 	 */
 	array function getAllForExport() {
-		return getAll().map(
-				function( thisItem ) {
-					return thisItem.getMemento( profile = "export" );
-				}
-			);
+		return getAll()
+			.filter( ( thisItem ) => !isSecretSetting( arguments.thisItem.getName() ) )
+			.map( ( thisItem ) => arguments.thisItem.getMemento( profile = "export" ) );
+	}
+
+	/**
+	 * Is the value of this setting secret
+	 *
+	 * @name The setting name
+	 */
+	boolean function isSecretSetting( required string name ) {
+		return static.SECRET_SETTINGS.findNoCase( arguments.name ) > 0;
+	}
+
+	/**
+	 * Is this setting managed by ContentBox only
+	 *
+	 * @name The setting name
+	 */
+	boolean function isProtectedSetting( required string name ) {
+		return static.PROTECTED_SETTINGS.findNoCase( arguments.name ) > 0;
+	}
+
+	/**
+	 * May this value be written by a user. Protected settings never, and the mask is not a new secret.
+	 *
+	 * @name  The setting name
+	 * @value The incoming value
+	 */
+	boolean function isWritableValue( required string name, any value = "" ) {
+		if ( isProtectedSetting( arguments.name ) ) {
+			return false;
+		}
+		return !( isSecretSetting( arguments.name ) && isSimpleValue( arguments.value ) && arguments.value == static.SECRET_MASK );
+	}
+
+	/**
+	 * May the saved mail password be used with these incoming mail settings: only if they send it to
+	 * the same place as the saved ones. Settings that are not passed are not changing.
+	 *
+	 * @incoming The incoming settings, keyed by name
+	 */
+	boolean function isMailPasswordReusable( required struct incoming ) {
+		if ( !len( getSetting( "cb_site_mail_password", "" ) ) ) {
+			return true;
+		}
+		for ( var name in static.MAIL_DESTINATION ) {
+			if ( !arguments.incoming.keyExists( name ) ) {
+				continue;
+			}
+			var current = trim( toString( getSetting( name, "" ) ) );
+			var next    = trim( toString( arguments.incoming[ name ] ) );
+			var same    = isBoolean( current ) && isBoolean( next ) ? !!current == !!next : current == next;
+			if ( !same ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * A copy of the settings with the secret values masked. Empty values stay empty.
+	 *
+	 * @settings The settings, keyed by name
+	 */
+	struct function redactSecrets( required struct settings ) {
+		var redacted = structCopy( arguments.settings );
+		for ( var name in static.SECRET_SETTINGS ) {
+			if ( redacted.keyExists( name ) && len( redacted[ name ] ) ) {
+				redacted[ name ] = static.SECRET_MASK;
+			}
+		}
+		return redacted;
 	}
 
 	/**
@@ -797,9 +876,30 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 			arguments.importData = [ arguments.importData];
 		}
 
+		// An import that moves the mail server without bringing a password must not keep ours
+		var incoming = {};
+		for ( var item in arguments.importData ) {
+			if ( arguments.override && isNull( item.site.siteID ) ) {
+				incoming[ item.name ] = item.value;
+			}
+		}
+		var forgetMailPassword = !isMailPasswordReusable( incoming ) && !incoming.keyExists( "cb_site_mail_password" );
+
 		transaction {
+			if ( forgetMailPassword ) {
+				var oPassword = findWhere( { name : "cb_site_mail_password" } );
+				oPassword.setValue( "" );
+				save( oPassword );
+				arguments.importLog.append( "The mail server changed, please enter the mail password again.<br>" );
+			}
+
 			// iterate and import
 			for ( var thisSetting in arguments.importData ) {
+				if ( !isWritableValue( thisSetting.name, thisSetting.value ) ) {
+					arguments.importLog.append( "Skipping protected setting: #thisSetting.name#<br>" );
+					continue;
+				}
+
 				// Site Setting or Global Setting
 				var oSetting = findWhere(
 					{

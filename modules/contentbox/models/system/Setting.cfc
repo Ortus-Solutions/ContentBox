@@ -19,6 +19,17 @@ component
 	 * **							PROPERTIES
 	 **********************************************************************/
 
+	/**
+	 * --------------------------------------------------------------------------
+	 * DI
+	 * --------------------------------------------------------------------------
+	 */
+
+	property
+		name      ="settingService"
+		inject    ="provider:settingService@contentbox"
+		persistent="false";
+
 	property
 		name="settingID"
 		column="settingID"
@@ -81,7 +92,13 @@ component
 
 	this.memento = {
 		defaultIncludes: [ "name", "value", "isCore", "siteSnapshot:site"],
-		defaultExcludes: [ "site"]
+		defaultExcludes: [ "site"],
+		// Secrets stay masked wherever a setting is serialized, such as nested inside a site
+		mappers: {
+			"value" : ( value, memento ) => {
+				return len( arguments.value ?: "" ) && this.isSecret() ? "********" : arguments.value;
+			}
+		}
 	};
 
 	/**********************************************************************
@@ -97,6 +114,13 @@ component
 		super.init();
 
 		return this;
+	}
+
+	/**
+	 * Is the value of this setting secret
+	 */
+	boolean function isSecret() {
+		return variables.settingService.isSecretSetting( getName() ?: "" );
 	}
 
 	/**

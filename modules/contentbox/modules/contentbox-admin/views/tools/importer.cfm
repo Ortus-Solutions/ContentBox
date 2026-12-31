@@ -61,7 +61,7 @@
 						<div class="well well-sm text-center rounded" style="min-height: 200px">
 							<h2>Database Import</h2>
 							<small>
-								ContentBox also supports imports from Mango, WordPress, BlogCFC, and MachBlog databases via Datasource connections!
+								ContentBox also supports imports from WordPress and BlogCFC databases via Datasource connections!
 							</small>
 							<br />
 							<label class="btn btn-toggle radio" for="import-database">
@@ -155,7 +155,7 @@ so please verify your application logs for information.
 					<legend><i class="fa fa-cog fa-lg"></i> <strong>Source Content</strong></legend>
 						#html.select(
 							name        = "importer",
-							options     = "Select Source,Mango,WordPress,BlogCFC,MachBlog",
+							options     = "Select Source,WordPress,BlogCFC",
 							label       = "Choose your importer source:",
 							wrapper     = "div class=controls",
 							labelClass  = "control-label",

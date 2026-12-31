@@ -54,6 +54,10 @@ component extends="baseHandler" {
 		if ( len( rc.isApproved ) && !isBoolean( rc.isApproved ) ) {
 			rc.isApproved = "";
 		}
+		if ( !cbSecure().has( "COMMENTS_ADMIN" ) ) {
+			rc.isApproved = true;
+			hidePrivateFields( rc );
+		}
 		// Build up a search criteria and let the base execute it
 		arguments.criteria = newCriteria().isEq( "relatedContent.contentID",
 				prc.oRelatedContent.getContentID() )// Pin the related content
@@ -80,6 +84,15 @@ component extends="baseHandler" {
 		param rc.includes = "relatedContentSnapshot:relatedContent";
 		param rc.excludes = "";
 
+		if ( !cbSecure().has( "COMMENTS_ADMIN" ) ) {
+			// A pending comment answers like one that does not exist
+			var comment = variables.ormService.getOrFail( rc.id ?: 0 );
+			if ( !comment.getIsApproved() ) {
+				throw( message = "No entity found for ID #rc.id#", type = "EntityNotFound", extendedinfo = variables.entity );
+			}
+			hidePrivateFields( rc );
+		}
+
 		super.show( argumentCollection = arguments );
 	}
 
@@ -94,6 +107,9 @@ component extends="baseHandler" {
 		// A new comment belongs to the content in the URL, comes from this client and waits for moderation
 		rc.relatedContent                    = prc.oRelatedContent.getContentID();
 		rc.authorIP                          = variables.securityService.getRealIP();
+		if ( !cbSecure().has( "COMMENTS_ADMIN" ) ) {
+			hidePrivateFields( rc );
+		}
 		arguments.populate.include           = "content,author,authorEmail,authorURL,authorIP,relatedContent";
 		arguments.populate.ignoreTargetLists = true;
 		super.create( argumentCollection = arguments );
@@ -122,6 +138,17 @@ component extends="baseHandler" {
 	 */
 	function delete( event, rc, prc ) secured="COMMENTS_ADMIN" {
 		super.delete( argumentCollection = arguments );
+	}
+
+	/**
+	 * Fix the shape of the response, so a caller cannot ask for the commenter's email or IP
+	 *
+	 * @rc The request collection
+	 */
+	private void function hidePrivateFields( required struct rc ) {
+		arguments.rc.includes       = "relatedContentSnapshot:relatedContent";
+		arguments.rc.excludes       = "authorEmail,authorIP";
+		arguments.rc.ignoreDefaults = false;
 	}
 
 }

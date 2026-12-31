@@ -230,14 +230,13 @@ component implements="contentbox.models.importers.ICBImporter" {
 					from		tblBlogEntries
 					inner join	tblBlogEntriesCategories ON tblBlogEntries.id = tblBlogEntriesCategories.entryidfk
 					inner join	tblBlogCategories ON tblBlogEntriesCategories.categoryidfk = tblBlogCategories.categoryid
-					where		tblBlogEntriesCategories.entryidfk = '#q.id[ x ]#'
+					where		tblBlogEntriesCategories.entryidfk = :id
 				";
-				var qCategories = new Query(
-					datasource = arguments.dsn,
-					username   = arguments.dsnUsername,
-					password   = arguments.dsnPassword,
-					sql        = thisSQL
-				).execute().getResult();
+				var qCategories = queryExecute(
+					thisSQL,
+					{ id : q.id[ x ] },
+					{ datasource : arguments.dsn, username : arguments.dsnUsername, password : arguments.dsnPassword }
+				);
 				var aCategories = [];
 				for ( var y = 1; y LTE qCategories.recordcount; y++ ) {
 					arrayAppend(
@@ -254,12 +253,11 @@ component implements="contentbox.models.importers.ICBImporter" {
 
 				log.info( "Starting to import Entry Comments...." );
 				// Import entry comments
-				var qComments = new Query(
-					datasource = arguments.dsn,
-					username   = arguments.dsnUsername,
-					password   = arguments.dsnPassword,
-					sql        = "select * from tblBlogComments where entryidfk = '#q.id[ x ]#'"
-				).execute().getResult();
+				var qComments = queryExecute(
+					"select * from tblBlogComments where entryidfk = :id",
+					{ id : q.id[ x ] },
+					{ datasource : arguments.dsn, username : arguments.dsnUsername, password : arguments.dsnPassword }
+				);
 
 				for ( var y = 1; y LTE qComments.recordcount; y++ ) {
 					var props = {

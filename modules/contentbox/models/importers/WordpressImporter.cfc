@@ -182,13 +182,15 @@ component implements="contentbox.models.importers.ICBImporter" {
 				pageMap[ qPages.id[ x ] ] = page;
 				var c = pageService.newCriteria();
 				var counter = 1;
-				var count = new query(
-					sql = "SELECT COUNT(*) AS ct FROM cb_content WHERE contentType = 'page' AND slug = '#page.getSlug()#';"
-				).execute().getResult()[ "ct" ];
+				var count = queryExecute(
+					"SELECT COUNT(*) AS ct FROM cb_content WHERE contentType = 'page' AND slug = :slug",
+					{ slug : page.getSlug() }
+				).ct;
 				do {
-					var count = new query(
-						sql = "SELECT COUNT(*) AS ct FROM cb_content WHERE contentType = 'page' AND slug = '#page.getSlug()#';"
-					).execute().getResult()[ "ct" ];
+					var count = queryExecute(
+						"SELECT COUNT(*) AS ct FROM cb_content WHERE contentType = 'page' AND slug = :slug",
+						{ slug : page.getSlug() }
+					).ct;
 					if ( count EQ 0 ) {
 						break;
 					}
@@ -199,14 +201,13 @@ component implements="contentbox.models.importers.ICBImporter" {
 
 				log.info( "Starting to import Page Comments...." );
 				// Import page comments
-				var qComments = new Query(
-					datasource = arguments.dsn,
-					username   = arguments.dsnUsername,
-					password   = arguments.dsnPassword,
-					sql        = "select * from #arguments.tableprefix#_comments
-												WHERE comment_post_ID = '#q.id[ x ]#'
-												  AND comment_approved <> 'spam'"
-				).execute().getResult();
+				var qComments = queryExecute(
+					"select * from #arguments.tableprefix#_comments
+												WHERE comment_post_ID = :id
+												  AND comment_approved <> 'spam'",
+					{ id : q.id[ x ] },
+					{ datasource : arguments.dsn, username : arguments.dsnUsername, password : arguments.dsnPassword }
+				);
 				var aComments = [];
 				for ( var y = 1; y LTE qComments.recordcount; y++ ) {
 					var props = {
@@ -292,13 +293,15 @@ component implements="contentbox.models.importers.ICBImporter" {
 				entryMap[ qEntries.id[ x ] ] = entry;
 				var c = entryService.newCriteria();
 				var counter = 1;
-				var count = new query(
-					sql = "SELECT COUNT(*) AS ct FROM cb_content WHERE contentType = 'post' AND slug = '#entry.getSlug()#';"
-				).execute().getResult()[ "ct" ];
+				var count = queryExecute(
+					"SELECT COUNT(*) AS ct FROM cb_content WHERE contentType = 'post' AND slug = :slug",
+					{ slug : entry.getSlug() }
+				).ct;
 				do {
-					var count = new query(
-						sql = "SELECT COUNT(*) AS ct FROM cb_content WHERE contentType = 'post' AND slug = '#entry.getSlug()#';"
-					).execute().getResult()[ "ct" ];
+					var count = queryExecute(
+						"SELECT COUNT(*) AS ct FROM cb_content WHERE contentType = 'post' AND slug = :slug",
+						{ slug : entry.getSlug() }
+					).ct;
 					if ( count EQ 0 ) {
 						break;
 					}
@@ -316,14 +319,13 @@ component implements="contentbox.models.importers.ICBImporter" {
 					AND b.term_taxonomy_id = c.term_taxonomy_id
 					AND c.object_id = d.id
 					AND d.post_type = 'post'
-					AND d.id = '#qEntries.id[ x ]#'
+					AND d.id = :id
 				";
-				var qCategories = new Query(
-					datasource = arguments.dsn,
-					username   = arguments.dsnUsername,
-					password   = arguments.dsnPassword,
-					sql        = thisSQL
-				).execute().getResult();
+				var qCategories = queryExecute(
+					thisSQL,
+					{ id : qEntries.id[ x ] },
+					{ datasource : arguments.dsn, username : arguments.dsnUsername, password : arguments.dsnPassword }
+				);
 				var aCategories = [];
 				for ( var y = 1; y LTE qCategories.recordcount; y++ ) {
 					arrayAppend( aCategories, categoryService.get( catMap[ qCategories.term_id[ y ] ] ) );
@@ -332,14 +334,13 @@ component implements="contentbox.models.importers.ICBImporter" {
 
 				log.info( "Starting to import Post Comments...." );
 				// Import entry comments
-				var qComments = new Query(
-					datasource = arguments.dsn,
-					username   = arguments.dsnUsername,
-					password   = arguments.dsnPassword,
-					sql        = "select * from #arguments.tableprefix#_comments
-												WHERE comment_post_ID = '#qEntries.id[ x ]#'
-												  AND comment_approved <> 'spam'"
-				).execute().getResult();
+				var qComments = queryExecute(
+					"select * from #arguments.tableprefix#_comments
+												WHERE comment_post_ID = :id
+												  AND comment_approved <> 'spam'",
+					{ id : qEntries.id[ x ] },
+					{ datasource : arguments.dsn, username : arguments.dsnUsername, password : arguments.dsnPassword }
+				);
 
 				var aComments = [];
 				for ( var y = 1; y LTE qComments.recordcount; y++ ) {

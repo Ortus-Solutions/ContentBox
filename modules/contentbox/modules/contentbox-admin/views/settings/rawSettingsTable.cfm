@@ -15,6 +15,10 @@
 
 	<tbody>
 		<cfloop array="#prc.settings#" index="setting">
+		<cfset displayValue = setting.getValue()>
+		<cfif len( displayValue ) AND getInstance( "settingService@contentbox" ).isSecretSetting( setting.getName() )>
+			<cfset displayValue = "********">
+		</cfif>
 		<tr>
 			<!--- check box --->
 			<td class="text-center">
@@ -28,7 +32,7 @@
 				<a 	href="javascript:edit(
 					'#setting.getSettingId()#',
 					'#HTMLEditFormat( setting.getName() )#',
-					'#HTMLEditFormat( JSStringFormat( setting.getValue() ) )#',
+					'#HTMLEditFormat( JSStringFormat( displayValue ) )#',
 					#setting.getIsCore()# )"
 					title="Edit Setting"
 				>
@@ -36,15 +40,15 @@
 				</a>
 
 				<div class="mt10">
-					<cfif len( setting.getValue() ) gt 90 >
+					<cfif len( displayValue ) gt 90 >
 						#html.textarea(
-							value 	= setting.getValue(),
+							value 	= displayValue,
 							rows 	= "5",
 							class 	= "form-control",
 							disabled = "true"
 						)#
 					<cfelse>
-						#encodeForHTML( setting.getValue() )#
+						#encodeForHTML( displayValue )#
 					</cfif>
 				</div>
 			</td>
@@ -81,7 +85,7 @@
 									href="javascript:edit(
 										'#setting.getSettingId()#',
 										'#encodeForHTMLAttribute( setting.getName() )#',
-										'#encodeForHTMLAttribute( JSStringFormat( setting.getValue() ) )#',
+										'#encodeForHTMLAttribute( JSStringFormat( displayValue ) )#',
 										#setting.getIsCore() ? 'true' : 'false'#,
 										'#setting.getsiteID()#'
 									)"

@@ -4,7 +4,6 @@
 component extends="baseHandler" {
 	// DI
 	property name="settingService" inject="SettingService@contentbox";
-	variables.RESERVED_SETTINGS = [ "cb_enc_key", "cb_salt", "cb_site_mail_password"];
 
 	/**
 	 * Display all system settings
@@ -20,7 +19,7 @@ component extends="baseHandler" {
 					.getAllSettings()
 					.filter(
 						function( key, value ) {
-							return !arrayContainsNoCase( variables.RESERVED_SETTINGS, arguments.key );
+							return !variables.settingService.isSecretSetting( arguments.key );
 						}
 					)
 			);

@@ -127,6 +127,17 @@ component extends="baseHandler" {
 			relocate( prc.xehToolsImport );
 		}
 
+		if ( !listFindNoCase( "WordPress,BlogCFC", event.getValue( "importer", "" ) ) ) {
+			cbMessageBox().warn( "Please choose a supported import source." );
+			return relocate( prc.xehToolsImport );
+		}
+
+		// The prefix is part of table names, so it can only be an identifier
+		if ( !reFind( "^\w*$", rc.tableprefix ) ) {
+			cbMessageBox().warn( "The table prefix can only contain letters, numbers and underscores." );
+			return relocate( prc.xehToolsImport );
+		}
+
 		try {
 			// get importer
 			var importer = getInstance( "#rc.importer#Importer@contentbox" );

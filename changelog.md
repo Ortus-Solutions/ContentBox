@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   [CONTENTBOX-1618](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1618) - "Remember me" and two factor trusted devices are now tracked on the server: the browser holds a random token, only its hash is stored, and it is replaced on every use. Logout and password changes revoke it, and administrators can revoke one user's sessions or all of them
 -   The session ID now changes on login
+-   Secret settings are never shown, exported or printed by setting tags, and the encryption keys cannot be changed from the admin, the API or an import
+-   Logins only redirect to addresses on the same site
+-   The API only returns pending comments, and commenter email and IP, with the `COMMENTS_ADMIN` permission, including through the content endpoints
+-   The WordPress and BlogCFC importers use bound query parameters, and only accept a plain table prefix
 
 ### Changed
 
@@ -24,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   The login screen has a "Keep me signed in" checkbox. Administrators turn it on or off and set how many days it lasts (default 14)
 -   The username is no longer stored in a cookie to fill the login form
 -   Everyone who used "remember me" or a trusted device signs in once more after upgrading
+
+### Removed
+
+-   The Mango Blog and MachBlog importers
 
 ### Fixed
 

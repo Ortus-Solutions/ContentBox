@@ -4,7 +4,6 @@
 component extends="baseHandler" secured="SITES_ADMIN" {
 	// DI
 	property name="settingService" inject="SettingService@contentbox";
-	variables.RESERVED_SETTINGS = [];
 
 	/**
 	 * Display all site settings
@@ -32,7 +31,7 @@ component extends="baseHandler" secured="SITES_ADMIN" {
 		event.getResponse().setData(
 				siteSettings[ rc.slug ].filter(
 						function( key, value ) {
-							return !arrayContainsNoCase( variables.RESERVED_SETTINGS, arguments.key );
+							return !variables.settingService.isSecretSetting( arguments.key );
 						}
 					)
 			);

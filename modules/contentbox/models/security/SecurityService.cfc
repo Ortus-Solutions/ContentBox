@@ -575,6 +575,23 @@ component singleton {
 	}
 
 	/**
+	 * Is it safe to redirect to this address: only addresses on this site are
+	 *
+	 * @target The address, relative to the root or absolute
+	 */
+	boolean function isSafeRedirect( required string target ) {
+		// Browsers read a backslash as a slash, and ignore control characters
+		if ( !len( arguments.target ) || reFind( "[[:cntrl:]\\]", arguments.target ) ) {
+			return false;
+		}
+		if ( reFind( "^/($|[^/])", arguments.target ) ) {
+			return true;
+		}
+		var parts = reFindNoCase( "^https?://([^/?##]*)", arguments.target, 1, true );
+		return arrayLen( parts.match ) > 1 && parts.match[ 2 ] == cgi.http_host;
+	}
+
+	/**
 	 * Set a token cookie that scripts cannot read, and that is only sent over SSL if the request used it
 	 *
 	 * @name     The cookie name
