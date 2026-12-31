@@ -266,6 +266,17 @@ jobs:
         with:
           forgeboxAPIKey: ${{ secrets.FORGEBOX_TOKEN }}
 
+      # A release only prepares the next version of its own major line. Without this, a 6.x release
+      # from master bumps development (7.x) and overwrites its changelog.
+      - name: Check Release Line
+        run: |
+          git fetch --depth=1 origin ${{ github.sha }}
+          released=$(git show ${{ github.sha }}:box.json | jq -r .version)
+          current=$(jq -r .version box.json)
+          if [ "${released%%.*}" == "${current%%.*}" ]; then SAME_LINE=true; else SAME_LINE=false; fi
+          echo "Released $released, branch is at $current, same major line: $SAME_LINE"
+          echo "SAME_LINE=$SAME_LINE" >> $GITHUB_ENV
+
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
@@ -273,10 +284,12 @@ jobs:
           path: .tmp
 
       - name: Copy Changelog
+        if: env.SAME_LINE == 'true'
         run: |
           cp .tmp/changelog.md changelog.md
 
       - name: Bump Version
+        if: env.SAME_LINE == 'true'
         run: |
           if [ $LTS == 'true' ]
           then
@@ -287,6 +300,7 @@ jobs:
           git pull
 
       - name: Commit Version Bump
+        if: env.SAME_LINE == 'true'
         uses: EndBug/add-and-commit@v10
         with:
           author_name: Github Actions
