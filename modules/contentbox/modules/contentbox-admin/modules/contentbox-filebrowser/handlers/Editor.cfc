@@ -246,8 +246,8 @@ component extends="coldbox.system.EventHandler" {
 		}
 
 		var image = imageReadBase64( arguments.data );
-		// JPEG has no transparency, so the image is put on white
-		if ( format == "jpeg" ) {
+		// JPEG has no transparency and Adobe's GIF writer fails on it, so both are put on white
+		if ( format == "jpeg" || format == "gif" ) {
 			var canvas = imageNew( "", imageGetWidth( image ), imageGetHeight( image ), "rgb", "white" );
 			imagePaste( canvas, image, 0, 0 );
 			image = canvas;
