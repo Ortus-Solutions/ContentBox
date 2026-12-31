@@ -31,10 +31,16 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 		var info   = imageInfo( imageReadBase64( toBase64( contents ) ) );
 		prc.width  = info.width;
 		prc.height = info.height;
-		// The media route delivers files from the media disks
-		prc.imageSrc = event.buildLink( "__media/" ) & prc.activeDisk.getName() & ":" & listToArray( rc.imagePath, "/" )
-			.map( ( segment ) => urlEncodedFormat( segment ) )
-			.toList( "/" );
+		// The public address of the image: the media route of the site's entry point
+		var entryPoint = getSetting( "modules" )[ "contentbox-ui" ].entryPoint;
+		var segments   = listToArray( getDiskPath( rc.imagePath ), "/" ).map( ( segment ) => urlEncodedFormat( segment ) );
+		prc.imageSrc   = event.buildLink( arrayToList( listToArray( entryPoint & "/__media", "/" ), "/" ) & "/" ) &
+		prc.activeDisk.getName() & ":" & arrayToList( segments, "/" );
+
+		// The preview is inline: a media disk on another origin would block the browser from editing it
+		var extension    = lCase( listLast( rc.imagePath, "." ) );
+		var type         = extension == "jpg" ? "jpeg" : extension;
+		prc.imagePreview = "data:image/#type#;base64,#toBase64( contents )#";
 		prc.fileType = listLast( rc.imageName, "." );
 
 		if ( event.isAjax() ) {
@@ -50,11 +56,12 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 	any function info( event, rc, prc ) {
 		event.paramValue( "filePath", "" ).paramValue( "fileName", "" );
 
-		if ( find( "..", rc.filePath ) ) {
+		var filePath = getDiskPath( rc.filePath );
+		if ( !len( filePath ) || !prc.activeDisk.exists( filePath ) ) {
 			return invalidImage( event );
 		}
 
-		prc.fileInfo = prc.activeDisk.info( rc.filePath );
+		prc.fileInfo = prc.activeDisk.info( filePath );
 
 		var contents = getDiskImage( prc.activeDisk, rc.filePath );
 		if ( !isNull( contents ) ) {
@@ -166,7 +173,7 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 
 		prc.activeDisk.create(
 			path      = target,
-			contents  = toBinary( listRest( rc.imgData, "," ) ),
+			contents  = toImageFormat( rc.imgData, listLast( target, "." ) ),
 			overwrite = rc.overwrite
 		);
 
@@ -230,6 +237,43 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 	}
 
 	/**
+	 * Get the bytes of a data URI in the format of the extension it is saved with
+	 *
+	 * @data      The data URI
+	 * @extension png, jpg, jpeg or gif
+	 */
+	private any function toImageFormat( required string data, required string extension) {
+		var format = lCase( arguments.extension ) == "jpg" ? "jpeg" : lCase( arguments.extension );
+		if ( reFindNoCase( "^data:image/" & format & ";", arguments.data ) ) {
+			return toBinary( listRest( arguments.data, "," ) );
+		}
+
+		var image = imageReadBase64( arguments.data );
+		// JPEG has no transparency, so the image is put on white
+		if ( format == "jpeg" ) {
+			var canvas = imageNew( "", imageGetWidth( image ), imageGetHeight( image ), "rgb", "white" );
+			imagePaste( canvas, image, 0, 0 );
+			image = canvas;
+		}
+
+		var output = createObject( "java", "java.io.ByteArrayOutputStream" ).init();
+		createObject( "java", "javax.imageio.ImageIO" ).write( imageGetBufferedImage( image ), format, output );
+		return output.toByteArray();
+	}
+
+	/**
+	 * Keep a path from the browser inside the media disk
+	 *
+	 * @path The path sent by the browser, which may start with a slash
+	 *
+	 * @return The path relative to the disk, or an empty string if it is not allowed
+	 */
+	private string function getDiskPath( required string path) {
+		var diskPath = reReplace( replace( arguments.path, "\", "/", "all" ), "^/+", "" );
+		return find( "..", diskPath ) || reFind( "^[a-zA-Z]:", diskPath ) ? "" : diskPath;
+	}
+
+	/**
 	 * Get the contents of an image on the media disk, straight from the disk and not over HTTP
 	 *
 	 * @disk The media disk
@@ -238,11 +282,12 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 	 * @return The bytes, or null if the path leaves the disk, is missing or is not an image
 	 */
 	private any function getDiskImage( required any disk, required string path) {
-		if ( find( "..", arguments.path ) || !arguments.disk.exists( arguments.path ) ) {
+		var diskPath = getDiskPath( arguments.path );
+		if ( !len( diskPath ) || !arguments.disk.exists( diskPath ) ) {
 			return;
 		}
 
-		var contents = arguments.disk.getAsBinary( arguments.path );
+		var contents = arguments.disk.getAsBinary( diskPath );
 		if ( isImageContent( contents ) ) {
 			return contents;
 		}
@@ -273,7 +318,7 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 		}
 
 		var isImageName = reFindNoCase( "\.(png|jpe?g|gif)$", target ) > 0;
-		return isImageName && !find( "..", target ) ? target : "";
+		return isImageName ? getDiskPath( target ) : "";
 	}
 
 	/**

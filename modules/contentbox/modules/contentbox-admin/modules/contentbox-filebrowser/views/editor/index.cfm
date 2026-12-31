@@ -16,7 +16,7 @@
 
                     <div class="col-md-8 center">
                         <div id="croppedImage" style="overflow-x: auto; width: 100%; height: 100%">
-                            <img class="img-scaled" src="#encodeForHTMLAttribute( prc.imageSrc )#?nocahe=#Rand()#" id="cropbox">
+                            <img class="img-scaled" src="#encodeForHTMLAttribute( prc.imagePreview )#" id="cropbox">
                         </div>
 					</div>
 
