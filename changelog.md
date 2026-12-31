@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 -   [CONTENTBOX-1618](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1618) - "Remember me" and two factor trusted devices are now tracked on the server: the browser holds a random token, only its hash is stored, and it is replaced on every use. Logout and password changes revoke it, and administrators can revoke one user's sessions or all of them
--   [CONTENTBOX-1621](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1621) - The media manager image editor now works only with image data sent by the browser. It no longer reads addresses or file paths from the request, saves only png, jpg and gif names inside the media disk, and encodes the file name and path it shows
+-   [CONTENTBOX-1621](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1621) - The media manager image editor now works only with image data sent by the browser. It no longer reads addresses or file paths from the request, saves only png, jpg and gif names inside the media disk, and encodes the file name, path, details and image metadata it shows
 -   The session ID now changes on login
 -   Secret settings are never shown, exported or printed by setting tags, and the encryption keys cannot be changed from the admin, the API or an import
 -   Logins only redirect to addresses on the same site

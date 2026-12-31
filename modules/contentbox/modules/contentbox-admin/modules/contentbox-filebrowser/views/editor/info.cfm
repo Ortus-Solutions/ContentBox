@@ -11,7 +11,7 @@
                         <h1>File Info</h1>
                         <ul>
                         <cfloop collection="#prc.fileInfo#" item="myKey">
-                            <li><b>#myKey#</b>: #prc.fileInfo[myKey]#</li>
+                            <li><b>#encodeForHTML( myKey )#</b>: #encodeForHTML( prc.fileInfo[ myKey ] )#</li>
                         </cfloop>
                         </ul>
                         <h1>Image Info</h1>
@@ -32,20 +32,20 @@
 <cfscript>
 function parseStruct( data ){
     if( isSimpleValue( arguments.data ) ){
-        return arguments.data;
+        return encodeForHTML( arguments.data );
     }
     if( isDate( arguments.data ) ){
         return dateFormat( arguments.data );
     }
     if( isArray( arguments.data) ){
-        return arrayToList( arguments.data );
+        return encodeForHTML( arrayToList( arguments.data ) );
     }
     if( isStruct( arguments.data) ){
 
         var newList = "<ul>";
 
         for( var k in arguments.data ){
-            newList &= "<li><b>" & k & "</b>: " & parseStruct( arguments.data[ k ] ) & "</li>";
+            newList &= "<li><b>" & encodeForHTML( k ) & "</b>: " & parseStruct( arguments.data[ k ] ) & "</li>";
         }
         return "#newList#</ul>";
     }
