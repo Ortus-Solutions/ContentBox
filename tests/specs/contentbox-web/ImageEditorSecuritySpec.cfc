@@ -1,0 +1,104 @@
+/**
+ * The image editor only accepts image data from the browser. It never fetches URLs or reads server files.
+ */
+component extends="tests.resources.BaseApiTest" {
+
+	variables.PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+	function run(){
+		describe( "Image editor", function(){
+			beforeEach( function( currentSpec ){
+				setup();
+				loginUser();
+				disk = getInstance( "DiskService@cbfs" ).get( "contentbox" );
+				cleanup();
+			} );
+
+			afterEach( function( currentSpec ){
+				cleanup();
+			} );
+
+			it( "saves image data sent by the browser", function(){
+				save( "data:image/png;base64," & variables.PNG, "zz_editor_new.png" );
+				expect( disk.exists( "zz_editor_new.png" ) ).toBeTrue();
+			} );
+
+			it( "adds the original extension to a new name without one", function(){
+				save( "data:image/png;base64," & variables.PNG, "zz_editor_noext" );
+				expect( disk.exists( "zz_editor_noext.png" ) ).toBeTrue();
+			} );
+
+			it( "does not read a server file", function(){
+				save( "/no-such-http/../box.json", "zz_editor_file.png" );
+				expect( disk.exists( "zz_editor_file.png" ) ).toBeFalse();
+			} );
+
+			it( "does not fetch a URL", function(){
+				save( "http://127.0.0.1:8589/index.cfm", "zz_editor_url.png" );
+				expect( disk.exists( "zz_editor_url.png" ) ).toBeFalse();
+			} );
+
+			it( "rejects data that is not an image", function(){
+				save( "data:image/png;base64," & toBase64( "not an image" ), "zz_editor_text.png" );
+				expect( disk.exists( "zz_editor_text.png" ) ).toBeFalse();
+			} );
+
+			it( "rejects a name without an image extension", function(){
+				save( "data:image/png;base64," & variables.PNG, "zz_editor_script.cfm" );
+				expect( disk.exists( "zz_editor_script.cfm" ) ).toBeFalse();
+				expect( disk.exists( "zz_editor_script.cfm.png" ) ).toBeFalse();
+			} );
+
+			it( "rejects a name that leaves the folder", function(){
+				save( "data:image/png;base64," & variables.PNG, "../zz_editor_up.png" );
+				expect( fileExists( expandPath( "/root/modules_app/contentbox-custom/zz_editor_up.png" ) ) ).toBeFalse();
+			} );
+
+			it( "does not open images outside the media disk", function(){
+				for ( var action in [ "index", "info" ] ) {
+					setup();
+					loginUser();
+					var event = post(
+						route  = "cbFileBrowser/editor/" & action,
+						params = { imagePath : "../ContentBoxIcon300.png", filePath : "../ContentBoxIcon300.png" }
+					);
+					expect( event.getRenderData().statusCode ).toBe( 400 );
+				}
+			} );
+
+			for ( var action in [ "crop", "imageScale", "imageTransform" ] ) {
+				it(
+					title = "does not fetch a URL in #action#",
+					data  = { action : action },
+					body  = function( data ){
+						var event = post(
+							route  = "cbFileBrowser/editor/" & data.action,
+							params = {
+								imgData : "http://127.0.0.1:8589/index.cfm",
+								imgPath : "http://127.0.0.1:8589/index.cfm",
+								width : 1, height : 1, imgX : 0, imgY : 0, val : "90"
+							}
+						);
+						expect( event.getRenderData().statusCode ).toBe( 400 );
+					}
+				);
+			}
+		} );
+	}
+
+	private function save( required imgData, required saveAs ){
+		return post(
+			route  = "cbFileBrowser/editor/imageSave",
+			params = { imgData : arguments.imgData, imgLoc : arguments.imgData, imgPath : "x.png", imgName : "x.png", saveAs : arguments.saveAs }
+		);
+	}
+
+	private function cleanup(){
+		for ( var name in [ "zz_editor_new.png", "zz_editor_noext.png", "zz_editor_file.png", "zz_editor_url.png", "zz_editor_text.png", "zz_editor_script.cfm" ] ) {
+			if ( disk.exists( name ) ) {
+				disk.delete( name );
+			}
+		}
+	}
+
+}

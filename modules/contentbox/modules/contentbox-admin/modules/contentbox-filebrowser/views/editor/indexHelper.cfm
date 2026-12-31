@@ -51,7 +51,7 @@ jQuery(document).ready(function(){
 			type: "POST",
 			url: '#event.buildLink( 'cbFileBrowser.editor.imageSave' )#',
 			data: {
-			imgLoc	: getImg(),
+			imgData	: getImgData(),
 			imgPath : imgPath.val(),
 			imgName : imgName.val(),
 			saveAs  : saveAs.val(),
@@ -60,6 +60,10 @@ jQuery(document).ready(function(){
 			success: function(){
 			closeRemoteModal();
 			fbRefresh();
+			},
+			error: function(){
+			$btn.button('reset');
+			alert("The image could not be saved. Use a png, jpg or gif file name.");
 			}
 		});
 
@@ -68,8 +72,11 @@ jQuery(document).ready(function(){
 	jQuery("##scale_btn").click(function(){
 
 		// organise data into a readable string
-		var data = 'height=' + $("##height").val() + '&width=' + $("##width").val() +
-				'&imgPath=' + getImg() + '&imgEdited=' + isEdited() +'&imgName=' + imgName.val();
+		var data = {
+			height	: $("##height").val(),
+			width	: $("##width").val(),
+			imgData	: getImgData()
+		};
 		// show loading message
 		var $btn = $(this);
 		$btn.button('loading');
@@ -96,7 +103,7 @@ jQuery(document).ready(function(){
 	jQuery(".transform").click(function(){
 
 		// organise data into a readable string
-		var data = 'imgPath=' + getImg() + '&imgEdited=' + isEdited() +'&imgName=' + imgName.val() + '&val=' + $(this).val();
+		var data = { imgData : getImgData(), val : $(this).val() };
 
 		// show loading message
 		var $btn = $(this);
@@ -156,9 +163,13 @@ jQuery(document).ready(function(){
 			return false;
 		}
 		// organise data into a readable string
-		var data = 'imgX=' + imgX.val() + '&imgY=' + imgY.val() +
-				'&height=' + imgHeight.val() + '&width=' + imgWidth.val() +
-				'&imgPath=' + getImg() + '&imgEdited=' + isEdited() +'&imgName=' + imgName.val() + '&imgLoc=' + imgLoc.val();
+		var data = {
+			imgX	: imgX.val(),
+			imgY	: imgY.val(),
+			height	: imgHeight.val(),
+			width	: imgWidth.val(),
+			imgData	: getImgData()
+		};
 
 		var $btn = $(this);
 		$btn.button('loading');
@@ -222,8 +233,14 @@ jQuery(document).ready(function(){
 		imgLoc.val(imageSource);
 	}
 
-	function getImg(){
-		return jQuery("##croppedImage img").attr("src");
+	// The shown image as a data URI, so the server never has to fetch anything
+	function getImgData(){
+		var img = jQuery("##croppedImage img")[ 0 ];
+		var canvas = document.createElement( 'canvas' );
+		canvas.width = img.naturalWidth;
+		canvas.height = img.naturalHeight;
+		canvas.getContext( '2d' ).drawImage( img, 0, 0 );
+		return canvas.toDataURL( /\.jpe?g$/i.test( imgName.val() ) ? 'image/jpeg' : 'image/png', 0.95 );
 	}
 
 	function isEdited(){

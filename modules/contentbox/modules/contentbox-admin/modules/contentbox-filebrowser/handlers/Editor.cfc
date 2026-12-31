@@ -16,17 +16,21 @@ component extends="coldbox.system.EventHandler" {
 	 * Index
 	 */
 	any function index( event, rc, prc ){
-		event
-			.paramValue( "imagePath", "" )
-			.paramValue( "imageSrc", "" )
-			.paramValue( "imageName", "" );
+		event.paramValue( "imagePath", "" ).paramValue( "imageName", "" );
 
-		var thisImage    = imageRead( prc.activeDisk.url( rc.imagepath ) );
-		var info         = imageInfo( thisImage );
-		prc.width        = info.width;
-		prc.height       = info.height;
-		prc.imageRelPath = rc.imageSrc;
-		prc.imageSrc     = reReplace( event.buildLink( "" ), "\/$", "" ) & rc.imageSrc;
+		var contents = getDiskImage( prc.activeDisk, rc.imagePath );
+		if ( isNull( contents ) ) {
+			return invalidImage( event );
+		}
+
+		var info   = imageInfo( imageReadBase64( toBase64( contents ) ) );
+		prc.width  = info.width;
+		prc.height = info.height;
+		// The media route delivers files from the media disks
+		var segments = listToArray( rc.imagePath, "/" ).map( function( segment ){
+			return urlEncodedFormat( segment );
+		} );
+		prc.imageSrc = event.buildLink( "__media/" ) & prc.activeDisk.getName() & ":" & arrayToList( segments, "/" );
 		prc.fileType     = listLast( rc.imageName, "." );
 
 		if ( event.isAjax() ) {
@@ -40,18 +44,17 @@ component extends="coldbox.system.EventHandler" {
 	 * Info
 	 */
 	any function info( event, rc, prc ){
-		event
-			.paramValue( "filePath", "" )
-			.paramValue( "fileSrc", "" )
-			.paramValue( "fileName", "" );
+		event.paramValue( "filePath", "" ).paramValue( "fileName", "" );
 
-		if ( !isImageFile( prc.activeDisk.url( rc.filePath ) ) ) {
-			prc.fileInfo = prc.activeDisk.info( rc.filePath );
-		} else {
-			prc.fileInfo    = prc.activeDisk.info( rc.filePath );
-			prc.imgInfo     = imageInfo( imageRead( prc.activeDisk.url( rc.filePath ) ) );
-			prc.fileRelPath = rc.fileSrc;
-			prc.fileSrc     = event.buildLink( "" ) & rc.fileSrc;
+		if ( find( "..", rc.filePath ) ) {
+			return invalidImage( event );
+		}
+
+		prc.fileInfo = prc.activeDisk.info( rc.filePath );
+
+		var contents = getDiskImage( prc.activeDisk, rc.filePath );
+		if ( !isNull( contents ) ) {
+			prc.imgInfo = imageInfo( imageReadBase64( toBase64( contents ) ) );
 		}
 
 		if ( event.isAjax() ) {
@@ -71,38 +74,24 @@ component extends="coldbox.system.EventHandler" {
 			.paramValue( "imgY", "" )
 			.paramValue( "width", "" )
 			.paramValue( "height", "" )
-			.paramValue( "imgPath", "" )
-			.paramValue( "imgName", "" )
-			.paramValue( "imgEdited", false )
-			.paramValue( "type", "" )
-		;
+			.paramValue( "imgData", "" );
 
-		if ( len( rc.imgLoc ) ) {
-			if ( rc.imgEdited ) {
-				// read from in memory
-				if ( server.keyExists( "lucee" ) ) {
-					var sourceImage = imageRead( rc.imgPath & "&type=" & rc.type );
-				} else {
-					var sourceImage = imageRead( rc.imgPath );
-				}
-			} else {
-				// read the image and create a ColdFusion image object --->
-				var sourceImage = imageNew( sanitizeUrl( rc.imgName, rc.imgPath ) );
-			}
-
-			// crop the image using the supplied coords from the url request
-			imageCrop(
-				sourceImage,
-				rc.imgX,
-				rc.imgY,
-				rc.width,
-				rc.height
-			);
-
-			cfimage( action = "writeToBrowser", source = sourceImage );
-
-			event.noRender();
+		if ( !isImageData( rc.imgData ) ){
+			return invalidImage( event );
 		}
+
+		var sourceImage = imageReadBase64( rc.imgData );
+
+		// crop the image using the supplied coords from the url request
+		imageCrop(
+			sourceImage,
+			rc.imgX,
+			rc.imgY,
+			rc.width,
+			rc.height
+		);
+
+		renderImage( event, sourceImage, rc.imgData );
 	}
 
 	/**
@@ -113,33 +102,21 @@ component extends="coldbox.system.EventHandler" {
 		event
 			.paramValue( "width", "" )
 			.paramValue( "height", "" )
-			.paramValue( "imgPath", "" )
-			.paramValue( "imgName", "" )
-			.paramValue( "imgEdited", false )
-			.paramValue( "type", "" );
+			.paramValue( "imgData", "" );
 
-		if ( len( rc.imgPath ) ) {
-			if ( rc.imgEdited ) {
-				// read from in memory
-				if ( server.keyExists( "lucee" ) ) {
-					var sourceImage = imageRead( rc.imgPath & "&type=" & rc.type );
-				} else {
-					var sourceImage = imageRead( rc.imgPath );
-				}
-			} else {
-				// read the image and create a ColdFusion image object
-				// read the image and create a ColdFusion image object --->
-				var path        = findNoCase( "http", rc.imgPath ) ? rc.imgPath : prc.activeDisk.url( rc.imgPath );
-				var sourceImage = imageRead( path );
-			}
-
-			// crop the image using the supplied coords from the url request
-			imageResize( sourceImage, rc.width, rc.height );
-
-			cfimage( action = "writeToBrowser", source = sourceImage );
+		if ( !isImageData( rc.imgData ) ){
+			return invalidImage( event );
 		}
 
-		event.noRender();
+		var sourceImage = imageReadBase64( rc.imgData );
+
+		imageResize(
+			sourceImage,
+			rc.width,
+			rc.height
+		);
+
+		renderImage( event, sourceImage, rc.imgData );
 	}
 
 	/**
@@ -147,36 +124,19 @@ component extends="coldbox.system.EventHandler" {
 	 */
 	any function imageTransform( event, rc, prc ){
 		// params
-		event
-			.paramValue( "imgPath", "" )
-			.paramValue( "imgName", "" )
-			.paramValue( "imgEdited", false )
-			.paramValue( "type", "" );
+		event.paramValue( "imgData", "" ).paramValue( "val", "" );
 
-		if ( len( rc.imgPath ) ) {
-			if ( rc.imgEdited ) {
-				// read from in memory
-				if ( !findNoCase( "http", rc.imgPath ) ) {
-					rc.imgPath = event.getHTMLBaseURL() & listToArray( rc.imgPath, "/" ).toList( "/" )
-				}
-				if ( server.keyExists( "lucee" ) ) {
-					var sourceImage = imageRead( rc.imgPath & "&type=" & rc.type );
-				} else {
-					var sourceImage = imageRead( rc.imgPath );
-				}
-			} else {
-				// read the image and create a ColdFusion image object
-				var sourceImage = imageNew( sanitizeUrl( rc.imgName, rc.imgPath ) );
-			}
-			imageSetAntialiasing( sourceImage, true );
-
-			// crop the image using the supplied coords from the url request
-			imageFlip( sourceImage, rc.val );
-
-			cfimage( action = "writeToBrowser", source = sourceImage );
+		if ( !isImageData( rc.imgData ) ){
+			return invalidImage( event );
 		}
 
-		event.noRender();
+		var sourceImage = imageReadBase64( rc.imgData );
+		imageSetAntialiasing( sourceImage, true );
+
+		// flip or rotate the image
+		imageFlip( sourceImage, rc.val );
+
+		renderImage( event, sourceImage, rc.imgData );
 	}
 
 	/**
@@ -185,57 +145,138 @@ component extends="coldbox.system.EventHandler" {
 	any function imageSave( event, rc, prc ){
 		// params
 		event
-			.paramValue( "imgLoc", "" )
+			.paramValue( "imgData", "" )
 			.paramValue( "imgPath", "" )
 			.paramValue( "imgName", "" )
 			.paramValue( "saveAs", "" )
 			.paramValue( "overwrite", false );
 
-		var ext = "." & listLast( rc.imgPath, "." );
-
-		if ( len( rc.imgLoc ) ) {
-			if ( !findNoCase( "http", rc.imgLoc ) ) {
-				rc.imgLoc = event.getHTMLBaseURL() & listToArray( rc.imgLoc, "/" ).toList( "/" )
-			}
-			var sourceImage = fileReadBinary( rc.imgLoc );
-			if ( rc.overwrite AND !len( rc.saveAs ) ) {
-				prc.activeDisk.create(
-					path      = rc.imgPath,
-					contents  = sourceImage,
-					overwrite = rc.overwrite
-				);
-			} else if ( len( rc.saveAs ) ) {
-				prc.activeDisk.create(
-					path      = rc.saveAs,
-					contents  = sourceImage,
-					overwrite = rc.overwrite
-				);
-			} else {
-				prc.activeDisk.create(
-					path      = getDirectoryFromPath( rc.imgPath ) & "_edited_" & rc.imgName,
-					contents  = sourceImage,
-					overwrite = rc.overwrite
-				);
-			}
+		if ( !isImageData( rc.imgData ) ){
+			return invalidImage( event );
 		}
+
+		var target = getSaveTarget( rc.imgPath, rc.imgName, rc.saveAs, rc.overwrite );
+		if ( !len( target ) ){
+			return invalidImage( event );
+		}
+
+		prc.activeDisk.create(
+			path      = target,
+			contents  = toBinary( listRest( rc.imgData, "," ) ),
+			overwrite = rc.overwrite
+		);
+
 		event.noRender();
 	}
 
 	/**
-	 * Sanitize incoming paramed URL arguments
+	 * Send the edited image back inline, so no temporary file or engine image servlet is needed
 	 *
-	 * @imgName the image name
-	 * @imgPath The image path location
-	 *
-	 * @return sanitized path
+	 * @image  The edited image
+	 * @source The data URI the image came from
 	 */
-	private function sanitizeUrl( required string imgName, required string imgPath ){
-		// strip out image name and re-add encoded
-		return replace(
-			arguments.imgPath,
-			arguments.imgName,
-			encodeForURL( arguments.imgName )
+	private function renderImage( event, required any image, required string source){
+		var bufferedImage = imageGetBufferedImage( arguments.image );
+		var imageIO       = createObject( "java", "javax.imageio.ImageIO" );
+		var output        = createObject( "java", "java.io.ByteArrayOutputStream" ).init();
+		var type          = reFindNoCase( "^data:image/jpe?g", arguments.source ) ? "jpeg" : "png";
+
+		// The JPEG writer refuses images with transparency, so those are sent as PNG
+		if ( !imageIO.write( bufferedImage, type, output ) ) {
+			type = "png";
+			imageIO.write( bufferedImage, type, output );
+		}
+
+		arguments.event.renderData(
+			type = "html",
+			data = '<img src="data:image/#type#;base64,#toBase64( output.toByteArray() )#" />'
 		);
+	}
+
+	/**
+	 * Is this a base64 data URI that really holds a png, jpg or gif image?
+	 * The editor only works with data sent by the browser, so it never fetches URLs or reads server files.
+	 *
+	 * @data The data URI
+	 */
+	private boolean function isImageData( required string data ){
+		if ( !reFindNoCase( "^data:image/(png|jpe?g|gif);base64,", arguments.data ) ){
+			return false;
+		}
+		try {
+			return isImageContent( toBinary( listRest( arguments.data, "," ) ) );
+		} catch ( any e ) {
+			return false;
+		}
+	}
+
+	/**
+	 * Can these bytes be read as an image?
+	 *
+	 * @contents The file contents
+	 */
+	private boolean function isImageContent( required any contents){
+		try {
+			var stream = createObject( "java", "java.io.ByteArrayInputStream" ).init( arguments.contents );
+			var image  = createObject( "java", "javax.imageio.ImageIO" ).read( stream );
+			return !isNull( image );
+		} catch ( any e ) {
+			return false;
+		}
+	}
+
+	/**
+	 * Get the contents of an image on the media disk, straight from the disk and not over HTTP
+	 *
+	 * @disk The media disk
+	 * @path The path of the image in the disk
+	 *
+	 * @return The bytes, or null if the path leaves the disk, is missing or is not an image
+	 */
+	private any function getDiskImage( required any disk, required string path){
+		if ( find( "..", arguments.path ) || !arguments.disk.exists( arguments.path ) ) {
+			return;
+		}
+
+		var contents = arguments.disk.getAsBinary( arguments.path );
+		if ( isImageContent( contents ) ) {
+			return contents;
+		}
+	}
+
+	/**
+	 * Get the media disk path to save an edited image to
+	 *
+	 * @imgPath   The path of the image being edited
+	 * @imgName   The name of the image being edited
+	 * @saveAs    An optional new name
+	 * @overwrite Overwrite the edited image
+	 *
+	 * @return The path, or an empty string if it is not an allowed image path
+	 */
+	private string function getSaveTarget(
+		required string imgPath,
+		required string imgName,
+		required string saveAs,
+		required boolean overwrite
+	){
+		var target = arguments.saveAs;
+
+		if ( !len( target ) ){
+			target = arguments.overwrite ? arguments.imgPath : getDirectoryFromPath( arguments.imgPath ) & "_edited_" & arguments.imgName;
+		} else if ( !find( ".", listLast( target, "/\" ) ) ){
+			target &= "." & listLast( arguments.imgPath, "." );
+		}
+
+		var isImageName = reFindNoCase( "\.(png|jpe?g|gif)$", target ) > 0;
+		return isImageName && !find( "..", target ) ? target : "";
+	}
+
+	/**
+	 * Reject a request that does not carry a usable image
+	 */
+	private function invalidImage( event ){
+		arguments.event.renderData( data = "Invalid image", statusCode = 400 );
 	}
 
 }
