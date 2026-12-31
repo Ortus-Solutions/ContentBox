@@ -28,7 +28,7 @@ component extends="baseHandler" {
 		prc.xehDoLogin = "#prc.cbAdminEntryPoint#.security.doLogin";
 		prc.xehLostPassword = "#prc.cbAdminEntryPoint#.security.lostPassword";
 		// remember me
-		prc.rememberMe = variables.securityService.getRememberMe();
+		prc.allowRememberMe = variables.securityService.isRememberMeAllowed();
 		// secured URL from security interceptor
 		arguments.event.paramValue( "_securedURL", "" );
 		rc._securedURL = rc._securedURL;
@@ -44,7 +44,7 @@ component extends="baseHandler" {
 	function doLogin( event, rc, prc ) {
 		// params
 		event
-			.paramValue( "rememberMe", 0 )
+			.paramValue( "rememberMe", false )
 			.paramValue( "_securedURL", "" )
 			.paramValue( "_csrftoken", "" );
 
@@ -111,8 +111,12 @@ component extends="baseHandler" {
 				relocate( "#prc.cbAdminEntryPoint#.security.twofactor" );
 			}
 
-			// Set keep me log in remember cookie, if set.
-			variables.securityService.setRememberMe( username = rc.username, days = val( rc.rememberMe ) );
+			// Remember this browser, if asked to
+			if ( isBoolean( rc.rememberMe ) && rc.rememberMe ) {
+				variables.securityService.rememberUser( prc.oAuthor );
+			} else {
+				variables.securityService.clearRememberedUser();
+			}
 			// Set in session, validations are now complete
 			variables.securityService.login( prc.oAuthor, true );
 

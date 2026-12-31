@@ -19,6 +19,8 @@ component singleton {
 
 	property name="requestStorage" inject="RequestStorage@cbstorages";
 
+	property name="rememberTokenService" inject="rememberTokenService@contentbox";
+
 	property name="mailService" inject="mailService@cbmailservices";
 
 	property name="renderer" inject="coldbox:renderer";
@@ -36,6 +38,8 @@ component singleton {
 	property name="encryptionKey";
 	// Static key to identify an author in a request: more for api interaction than web.
 	variables.AUTHOR_KEY = "contentbox_author";
+	// Cookie that remembers a browser
+	variables.REMEMBER_COOKIE = "contentbox_remember_token";
 
 	/**
 	 * Constructor
@@ -82,9 +86,12 @@ component singleton {
 
 		// Verify we have in secondary storage
 		var authorID = variables.cacheStorage.get( "loggedInAuthorID", "" );
-		// Check remember me inflatable cookie
+		// Check the remember me cookie
 		if ( !len( authorID ) ) {
-			authorID = getKeepMeLoggedIn();
+			var remembered = restoreRememberedAuthor();
+			if ( !isNull( remembered ) ) {
+				return login( remembered, true );
+			}
 		}
 
 		// If we found an authorID, load it up and check it
@@ -129,6 +136,7 @@ component singleton {
 		variables.cacheStorage.delete( "passwordVerifiedAuthorID" );
 		// Store on the long-lived cache for HTML mode, only when explicitly requested
 		if ( arguments.persistSession ) {
+			rotateSession();
 			variables.cacheStorage.set( "loggedInAuthorID", arguments.author.getAuthorID() );
 		}
 		return arguments.author;
@@ -161,7 +169,7 @@ component singleton {
 	SecurityService function logout() {
 		variables.requestStorage.delete( variables.AUTHOR_KEY );
 		variables.cacheStorage.clearAll();
-		variables.cookieStorage.delete( "contentbox_keep_logged_in" );
+		clearRememberedUser();
 		variables.cbCSRF.rotate();
 
 		return this;
@@ -499,79 +507,68 @@ component singleton {
 	}
 
 	/**
-	 * Get remember me cookie
+	 * Has the administrator enabled "remember me"
 	 */
-	any function getRememberMe() {
-		var cookieValue = cookieStorage.get( "contentbox_remember_me", "" );
-
-		try {
-			return decryptIt( cookieValue );
-		} catch (Any e) {
-			// Errors on decryption
-			log.error(
-					"Error decrypting remember me key: #e.message# #e.detail#",
-					cookieValue
-				);
-			cookieStorage.delete( "contentbox_remember_me" );
-			return "";
-		}
+	boolean function isRememberMeAllowed() {
+		return !!variables.settingService.getSetting( "cb_security_rememberme_allow" );
 	}
 
 	/**
-	 * Get keep me logged in cookie
-	 */
-	any function getKeepMeLoggedIn() {
-		var cookieValue = cookieStorage.get( "contentbox_keep_logged_in", "" );
-
-		try {
-			return decryptIt( cookieValue );
-		} catch (Any e) {
-			// Errors on decryption
-			log.error(
-					"Error decrypting Keep Me Logged in key: #e.message# #e.detail#",
-					cookieValue
-				);
-			cookieStorage.delete( "contentbox_keep_logged_in" );
-			return "";
-		}
-	}
-
-	/**
-	 * Set remember me cookie
+	 * Remember this browser for an author, for the number of days the administrator chose
 	 *
-	 * @username The username to store
-	 * @days     The days to store
+	 * @author The author to remember
 	 */
-	SecurityService function setRememberMe( required username, required numeric days = 0 ) {
-		// If the user now only wants to be remembered for this session, remove any existing cookies.
-		if ( !arguments.days ) {
-			variables.cookieStorage.delete( "contentbox_remember_me" );
-			variables.cookieStorage.delete( "contentbox_keep_logged_in" );
+	SecurityService function rememberUser( required author ) {
+		clearRememberedUser();
+
+		if ( !isRememberMeAllowed() ) {
 			return this;
 		}
 
-		// Save the username to pre-populate the login field after their login expires for up to a year.
-		variables.cookieStorage.set(
-				name    = "contentbox_remember_me",
-				value   = encryptIt( arguments.username ),
-				expires = 365
-			);
+		var days = variables.settingService.getSetting( "cb_security_rememberme_days" );
+		setTokenCookie(
+			variables.REMEMBER_COOKIE,
+			variables.rememberTokenService.createToken( arguments.author, days ).rawToken,
+			days
+		);
 
-		// Look up the user ID and store for the duration specified
-		var author = variables.authorService.findWhere(
-				{
-					username : arguments.username,
-					isActive : true,
-					isDeleted: false
-				}
-			);
-		if ( !isNull( author ) ) {
-			// The user will be auto-logged in as long as this cookie exists
-			variables.cookieStorage.set(
-					name    = "contentbox_keep_logged_in",
-					value   = encryptIt( author.getAuthorID() ),
-					expires = arguments.days
-				);
+		return this;
+	}
+
+	/**
+	 * Get the author of a valid remember me cookie. The token is replaced by a new one.
+	 *
+	 * @return The author, or null if there is no valid cookie
+	 */
+	any function restoreRememberedAuthor() {
+		var rawToken = variables.cookieStorage.get( variables.REMEMBER_COOKIE, "" );
+
+		if ( !len( rawToken ) || !isRememberMeAllowed() ) {
+			return;
+		}
+
+		try {
+			var oAuthor = variables.rememberTokenService.validateToken( rawToken ).getAuthor();
+		} catch ( "RememberToken.Invalid" e ) {
+			clearRememberedUser();
+			return;
+		}
+
+		// Rotate: a token can only be used once
+		rememberUser( oAuthor );
+
+		return oAuthor;
+	}
+
+	/**
+	 * Forget this browser: delete its token and cookie
+	 */
+	SecurityService function clearRememberedUser() {
+		var rawToken = variables.cookieStorage.get( variables.REMEMBER_COOKIE, "" );
+
+		if ( len( rawToken ) ) {
+			variables.rememberTokenService.revokeToken( rawToken );
+			variables.cookieStorage.delete( variables.REMEMBER_COOKIE );
 		}
 
 		return this;
@@ -592,6 +589,53 @@ component singleton {
 		}
 		var parts = reFindNoCase( "^https?://([^/?##]*)", arguments.target, 1, true );
 		return arrayLen( parts.match ) > 1 && parts.match[ 2 ] == cgi.http_host;
+	}
+
+	/**
+	 * Set a token cookie that scripts cannot read, and that is only sent over SSL if the request used it
+	 *
+	 * @name     The cookie name
+	 * @rawToken The raw token
+	 * @days     The days it lives
+	 */
+	SecurityService function setTokenCookie(
+		required string name,
+		required string rawToken,
+		required numeric days
+	) {
+		variables.cookieStorage.set(
+			name     = arguments.name,
+			value    = arguments.rawToken,
+			expires  = arguments.days,
+			secure   = isRequestSecure(),
+			httpOnly = true,
+			samesite = "lax"
+		);
+		return this;
+	}
+
+	/**
+	 * Did this request arrive over SSL, directly or through a proxy
+	 */
+	boolean function isRequestSecure() {
+		var headers = getHTTPRequestData( false ).headers;
+		return listFindNoCase( "on,yes,true", cgi.https ) > 0 || ( headers[ "X-Forwarded-Proto" ] ?: "" ) == "https";
+	}
+
+	/**
+	 * Give the visitor a new session ID on login, so a session ID planted beforehand is useless
+	 */
+	private function rotateSession() {
+		var storage = duplicate( variables.cacheStorage.getStorage() );
+		var data    = duplicate( session );
+
+		variables.cacheStorage.removeStorage();
+		sessionRotate();
+		structAppend( session, data, false );
+
+		for ( var key in storage ) {
+			variables.cacheStorage.set( key, storage[ key ] );
+		}
 	}
 
 	/**

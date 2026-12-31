@@ -83,6 +83,8 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" threads
 		"cb_security_2factorAuth_trusted_days" : "30",
 		"cb_security_login_signout_url"        : "",
 		"cb_security_login_signin_text"        : "",
+		"cb_security_rememberme_allow"         : "true",
+		"cb_security_rememberme_days"          : "14",
 		// Admin settings
 		"cb_admin_ssl"                         : "false",
 		"cb_admin_quicksearch_max"             : "5",
