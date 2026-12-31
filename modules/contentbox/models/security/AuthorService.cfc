@@ -8,6 +8,8 @@
 component extends  ="cborm.models.VirtualEntityService" accessors="true" singleton {
 	// DI
 
+	property name="rememberTokenService" inject="rememberTokenService@contentbox";
+
 	property name="dateUtil" inject="DateUtil@contentbox";
 
 	property name="CBHelper" inject="CBHelper@contentbox";
@@ -226,8 +228,17 @@ component extends  ="cborm.models.VirtualEntityService" accessors="true" singlet
 			arguments.author.setPassword( BCryptHash( arguments.author.getPassword(), 12 ) );
 		}
 
+		var passwordChanged = arguments.passwordChange && arguments.author.isLoaded();
+
 		// save the author
-		return super.save( arguments.author );
+		var results = super.save( arguments.author );
+
+		// A new password signs out every remembered browser
+		if ( passwordChanged ) {
+			variables.rememberTokenService.revokeTokensForAuthor( arguments.author.getAuthorID() );
+		}
+
+		return results;
 	}
 
 	/**

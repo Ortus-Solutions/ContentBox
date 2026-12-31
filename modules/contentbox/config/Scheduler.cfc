@@ -32,6 +32,16 @@ component {
 			.delay( 1, "hours" )
 			.onOneServer();
 
+		// Deletes expired remember me and trusted device tokens
+		task( "remember-token-purge" )
+			.call(
+				() => {
+					getInstance( "rememberTokenService@contentbox" ).purgeExpiredTokens();
+				}
+			)
+			.everyDayAt( "03:15" )
+			.onOneServer();
+
 		// Deletes all moderated comments that have expired in the inbox
 		task( "comment-expirations" )
 			.call(

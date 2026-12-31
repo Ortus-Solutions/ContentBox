@@ -32,7 +32,7 @@
 			<span class="badge badge-info" id="cb_security_2factorAuth_trusted_days_label">#prc.cbSettings.cb_security_2factorAuth_trusted_days#</span>
 		</label>
 		<div class="controls">
-			<small>The number of days to trust a device if the two-factor authentication is valid. This is done via an encrypted browser tracking cookie. Once the cookie expires, two-factor authentication will need to be revalidated. Set to <code>0</code> if not used.</small>
+			<small>The number of days to trust a device if the two-factor authentication is valid. This is done via a browser cookie that can be revoked. Once the cookie expires, two-factor authentication will need to be revalidated. Set to <code>0</code> if not used.</small>
 
 			<div>
 				<strong class="m10">0</strong>
@@ -114,6 +114,60 @@
 			)#
 		</div>
 	</div>
+
+</fieldset>
+
+<fieldset>
+	<legend><i class="fas fa-user-clock fa-lg"></i> Remember Me</legend>
+
+	<div class="form-group">
+		#html.label(
+			class   = "control-label",
+			field   = "cb_security_rememberme_allow",
+			content = "Allow Remember Me"
+		)#
+		<div class="controls">
+			<small>Show a "Keep me signed in" option on the login screen.</small><br/><br />
+			#html.checkbox(
+				name    = "cb_security_rememberme_allow_toggle",
+				data	= { toggle: 'toggle', match: 'cb_security_rememberme_allow' },
+				checked	= prc.cbSettings.cb_security_rememberme_allow
+			)#
+			#html.hiddenField(
+				name	= "cb_security_rememberme_allow",
+				value	= prc.cbSettings.cb_security_rememberme_allow
+			)#
+		</div>
+	</div>
+
+	<div class="form-group">
+		<label class="control-label" for="cb_security_rememberme_days">Days to stay signed in:</label>
+		<div class="controls">
+			<small>From 1 to 365. The period starts again each time a browser is signed back in.</small><br/>
+			<input	type="number"
+					class="form-control"
+					id="cb_security_rememberme_days"
+					name="cb_security_rememberme_days"
+					value="#encodeForHTMLAttribute( prc.cbSettings.cb_security_rememberme_days )#"
+					min="1"
+					max="365"
+					step="1">
+		</div>
+	</div>
+
+	<cfif prc.oCurrentAuthor.hasPermission( "SYSTEM_SAVE_CONFIGURATION" )>
+		<div class="form-group">
+			<label class="control-label">Remembered Browsers</label>
+			<div class="controls">
+				<small>Forget every remembered and trusted browser. Current sessions stay signed in until they expire.</small><br/><br/>
+				<a	class="btn btn-default"
+					id="revokeAllRememberTokens"
+					href="#event.buildLink( prc.xehRevokeRememberTokens )#?_csrftoken=#encodeForURL( csrfToken() )#">
+					<i class="fa fa-sign-out-alt"></i> Revoke All
+				</a>
+			</div>
+		</div>
+	</cfif>
 
 </fieldset>
 <!--- Button Bar --->

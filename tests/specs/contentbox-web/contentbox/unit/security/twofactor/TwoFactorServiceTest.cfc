@@ -107,7 +107,8 @@ component extends="tests.resources.BaseTest" {
 				it(
 					"can set trusted devices",
 					() => {
-						model.setTrustedDevice( "luis" );
+						var authorID = getInstance( "AuthorService@contentbox" ).findByUsername( "lmajano" ).getAuthorID();
+						model.setTrustedDevice( authorID );
 						expect( cookie[ "CBSTORAGE_CONTENTBOX_2FACTOR_DEVICE" ] ).notToBeEmpty();
 					}
 				);
@@ -115,8 +116,9 @@ component extends="tests.resources.BaseTest" {
 				it(
 					"can validate trusted devices",
 					() => {
-						model.setTrustedDevice( "luis" );
-						expect( model.isTrustedDevice( "luis" ) ).toBeTrue();
+						var authorID = getInstance( "AuthorService@contentbox" ).findByUsername( "lmajano" ).getAuthorID();
+						model.setTrustedDevice( authorID );
+						expect( model.isTrustedDevice( authorID ) ).toBeTrue();
 
 						expect( model.isTrustedDevice( "mockTesting" ) ).toBeFalse();
 					}

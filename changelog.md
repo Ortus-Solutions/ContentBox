@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+-   [CONTENTBOX-1618](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1618) - "Remember me" and two factor trusted devices are now tracked on the server: the browser holds a random token, only its hash is stored, and it is replaced on every use. Logout and password changes revoke it, and administrators can revoke one user's sessions or all of them
+-   The session ID now changes on login
+
 ### Changed
 
 -   [CONTENTBOX-1613](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1613) - The admin is now guarded in code instead of by database security rules. Two core firewall rules (admin login and file manager) live in code and always run first, and every admin action declares its permission with `secured`. A migration deactivates the security rules ContentBox used to ship, including edited ones; your own rules are kept, but no longer apply to admin pages. The `Reset Rules` button and `securityRules.json` are gone. Editors lose site editing, the user list, permission groups, content templates and latest logins, and can now edit content store items. Reloading caches needs `RELOAD_CACHES` and reloading the application `RELOAD_MODULES`. Custom roles may need permissions added
@@ -16,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   [CONTENTBOX-1610](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1610) - Entities now control which fields submitted data can fill. Authors accept only their profile fields and comments only what a commenter writes. IDs, record flags, role and group permissions and core setting flags are set explicitly. Modules that fill those fields through `new()` or `populate()` must pass `ignoreTargetLists = true`
 -   The REST API spec marks login and the public reads of entries, pages and content store items as needing no authentication, and its server is a `{siteUrl}` placeholder instead of `127.0.0.1:8589`
 -   API docs are built by `box task run build/Build.bx docs` with the DocBox CLI (`bx-docbox`), replacing `build/BuildDocs.cfc` and `commandbox-docbox`. Snapshot docs publish to `contentbox/<version>-snapshot`
+-   The login screen has a "Keep me signed in" checkbox. Administrators turn it on or off and set how many days it lasts (default 14)
+-   The username is no longer stored in a cookie to fill the login form
+-   Everyone who used "remember me" or a trusted device signs in once more after upgrading
 
 ### Fixed
 
