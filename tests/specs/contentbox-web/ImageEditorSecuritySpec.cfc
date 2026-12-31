@@ -54,6 +54,18 @@ component extends="tests.resources.BaseApiTest" {
 				expect( fileExists( expandPath( "/root/modules_app/contentbox-custom/zz_editor_up.png" ) ) ).toBeFalse();
 			} );
 
+			it( "does not open images outside the media disk", function(){
+				for ( var action in [ "index", "info" ] ) {
+					setup();
+					loginUser();
+					var event = post(
+						route  = "cbFileBrowser/editor/" & action,
+						params = { imagePath : "../ContentBoxIcon300.png", filePath : "../ContentBoxIcon300.png" }
+					);
+					expect( event.getRenderData().statusCode ).toBe( 400 );
+				}
+			} );
+
 			for ( var action in [ "crop", "imageScale", "imageTransform" ] ) {
 				it(
 					title = "does not fetch a URL in #action#",

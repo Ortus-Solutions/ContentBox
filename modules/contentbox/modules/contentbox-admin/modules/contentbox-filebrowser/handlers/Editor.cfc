@@ -23,9 +23,13 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 	any function index( event, rc, prc ) {
 		event.paramValue( "imagePath", "" ).paramValue( "imageName", "" );
 
-		var thisImage = imageRead( prc.activeDisk.url( rc.imagepath ) );
-		var info = imageInfo( thisImage );
-		prc.width = info.width;
+		var contents = getDiskImage( prc.activeDisk, rc.imagePath );
+		if ( isNull( contents ) ) {
+			return invalidImage( event );
+		}
+
+		var info   = imageInfo( imageReadBase64( toBase64( contents ) ) );
+		prc.width  = info.width;
 		prc.height = info.height;
 		// The media route delivers files from the media disks
 		prc.imageSrc = event.buildLink( "__media/" ) & prc.activeDisk.getName() & ":" & listToArray( rc.imagePath, "/" )
@@ -44,18 +48,17 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 	 * Info
 	 */
 	any function info( event, rc, prc ) {
-		event
-			.paramValue( "filePath", "" )
-			.paramValue( "fileSrc", "" )
-			.paramValue( "fileName", "" );
+		event.paramValue( "filePath", "" ).paramValue( "fileName", "" );
 
-		if ( !isImageFile( prc.activeDisk.url( rc.filePath ) ) ) {
-			prc.fileInfo = prc.activeDisk.info( rc.filePath );
-		} else {
-			prc.fileInfo = prc.activeDisk.info( rc.filePath );
-			prc.imgInfo = imageInfo( imageRead( prc.activeDisk.url( rc.filePath ) ) );
-			prc.fileRelPath = rc.fileSrc;
-			prc.fileSrc = event.buildLink( "" ) & rc.fileSrc;
+		if ( find( "..", rc.filePath ) ) {
+			return invalidImage( event );
+		}
+
+		prc.fileInfo = prc.activeDisk.info( rc.filePath );
+
+		var contents = getDiskImage( prc.activeDisk, rc.filePath );
+		if ( !isNull( contents ) ) {
+			prc.imgInfo = imageInfo( imageReadBase64( toBase64( contents ) ) );
 		}
 
 		if ( event.isAjax() ) {
@@ -92,9 +95,7 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 			rc.height
 		);
 
-		cfimage( action = "writeToBrowser", source = sourceImage );
-
-		event.noRender();
+		renderImage( event, sourceImage, rc.imgData );
 	}
 
 	/**
@@ -119,9 +120,7 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 			rc.height
 		);
 
-		cfimage( action = "writeToBrowser", source = sourceImage );
-
-		event.noRender();
+		renderImage( event, sourceImage, rc.imgData );
 	}
 
 	/**
@@ -141,9 +140,7 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 		// flip or rotate the image
 		imageFlip( sourceImage, rc.val );
 
-		cfimage( action = "writeToBrowser", source = sourceImage );
-
-		event.noRender();
+		renderImage( event, sourceImage, rc.imgData );
 	}
 
 	/**
@@ -177,6 +174,30 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 	}
 
 	/**
+	 * Send the edited image back inline, so no temporary file or engine image servlet is needed
+	 *
+	 * @image  The edited image
+	 * @source The data URI the image came from
+	 */
+	private function renderImage( event, required any image, required string source) {
+		var bufferedImage = imageGetBufferedImage( arguments.image );
+		var imageIO       = createObject( "java", "javax.imageio.ImageIO" );
+		var output        = createObject( "java", "java.io.ByteArrayOutputStream" ).init();
+		var type          = reFindNoCase( "^data:image/jpe?g", arguments.source ) ? "jpeg" : "png";
+
+		// The JPEG writer refuses images with transparency, so those are sent as PNG
+		if ( !imageIO.write( bufferedImage, type, output ) ) {
+			type = "png";
+			imageIO.write( bufferedImage, type, output );
+		}
+
+		arguments.event.renderData(
+			type = "html",
+			data = '<img src="data:image/#type#;base64,#toBase64( output.toByteArray() )#" />'
+		);
+	}
+
+	/**
 	 * Is this a base64 data URI that really holds a png, jpg or gif image?
 	 * The editor only works with data sent by the browser, so it never fetches URLs or reads server files.
 	 *
@@ -187,13 +208,43 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 			return false;
 		}
 		try {
-			var stream = createObject( "java", "java.io.ByteArrayInputStream" ).init(
-				toBinary( listRest( arguments.data, "," ) )
-			);
-			var image = createObject( "java", "javax.imageio.ImageIO" ).read( stream );
+			return isImageContent( toBinary( listRest( arguments.data, "," ) ) );
+		} catch ( any e ) {
+			return false;
+		}
+	}
+
+	/**
+	 * Can these bytes be read as an image?
+	 *
+	 * @contents The file contents
+	 */
+	private boolean function isImageContent( required any contents) {
+		try {
+			var stream = createObject( "java", "java.io.ByteArrayInputStream" ).init( arguments.contents );
+			var image  = createObject( "java", "javax.imageio.ImageIO" ).read( stream );
 			return !isNull( image );
 		} catch ( any e ) {
 			return false;
+		}
+	}
+
+	/**
+	 * Get the contents of an image on the media disk, straight from the disk and not over HTTP
+	 *
+	 * @disk The media disk
+	 * @path The path of the image in the disk
+	 *
+	 * @return The bytes, or null if the path leaves the disk, is missing or is not an image
+	 */
+	private any function getDiskImage( required any disk, required string path) {
+		if ( find( "..", arguments.path ) || !arguments.disk.exists( arguments.path ) ) {
+			return;
+		}
+
+		var contents = arguments.disk.getAsBinary( arguments.path );
+		if ( isImageContent( contents ) ) {
+			return contents;
 		}
 	}
 
