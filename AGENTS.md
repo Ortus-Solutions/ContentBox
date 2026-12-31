@@ -90,7 +90,7 @@ This project includes AI-powered development assistance with on-demand guideline
 ### Testing
 
 - Tests located in `/tests/specs/`
-- Integration tests extend `BaseTestCase` with `appMapping="/app"`
+- Integration tests extend `tests.resources.BaseTest` or `BaseApiTest` (see the `contentbox-testing` skill)
 - **Critical:** Always call `setup()` in `beforeEach()` for test isolation
 - Run tests: `box testbox run`
 
@@ -180,6 +180,13 @@ Guidelines and skills are stored locally in `.agents/` and loaded via `read_file
 - Write tests: `read_file` on `.agents/skills/coldbox-testing-handler/SKILL.md`
 
 **Custom Skills** (`.agents/skills-custom/{name}/SKILL.md`) — project-specific patterns. Load by name from `.agents/skills-custom/`.
+
+ContentBox development skills, read the matching one before you start:
+
+- `contentbox-testing` - running and writing specs, fixtures, traps
+- `contentbox-security` - permissions, population, settings, sessions, disclosure
+- `contentbox-models` - ORM, mementos, migrations
+- `contentbox-contributing` - branches, Jira, changelog, versions, CI, build
 
 **To load any skill or guideline:** use `read_file` on the path shown above or in the inventories below.
 

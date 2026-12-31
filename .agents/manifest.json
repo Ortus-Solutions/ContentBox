@@ -5,7 +5,7 @@
         "opencode"
     ],
     "coldboxCliVersion":"8.13.0",
-    "customSkills":[],
+    "customSkills":["contentbox-contributing","contentbox-models","contentbox-security","contentbox-testing"],
     "excludes":[],
     "guidelines":[
         {
