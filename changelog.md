@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 -   [CONTENTBOX-1618](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1618) - "Remember me" and two factor trusted devices are now tracked on the server: the browser holds a random token, only its hash is stored, and it is replaced on every use. Logout and password changes revoke it, and administrators can revoke one user's sessions or all of them
+-   [CONTENTBOX-1621](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1621) - The media manager image editor now works only with image data sent by the browser. It no longer reads addresses or file paths from the request, saves only png, jpg and gif names inside the media disk, and encodes the file name and path it shows
 -   The session ID now changes on login
 -   Secret settings are never shown, exported or printed by setting tags, and the encryption keys cannot be changed from the admin, the API or an import
 -   Logins only redirect to addresses on the same site
@@ -35,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+-   [CONTENTBOX-1621](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1621) - The media manager image editor works again: the `bx-image` module is now installed and the editor loads the picture from the media route. Existing installations must add the module
 -   [CONTENTBOX-1617](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1617) - Security: public `/__media/` requests could read files outside the media folder. Paths are now validated, only the `contentbox` disk and the media disks of your sites can be named, and refused or missing files answer a real `404`
 -   [CONTENTBOX-1616](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1616) - API logins follow the login blocker: after too many wrong passwords `/cbapi/v1/login` answers `429`, and the API and admin share the same attempt counts
 -   [CONTENTBOX-1615](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1615) - The dashboard latest edits and latest drafts widgets and the My Profile page no longer fail with `Cannot sort by [contentVersions.createdDate]`

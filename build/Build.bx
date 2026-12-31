@@ -45,7 +45,7 @@ class {
 	variables.BX_MODULES = [
 		"bx-orm@2.1.1", "bx-compat-cfml@1.40.0", "bx-esapi@1.12.0", "bx-mail@1.4.16", "bx-pdf@1.6.10",
 		"bx-password-encrypt@1.0.2", "bx-sqlite@1.3.0", "bx-mysql@1.2.0", "bx-postgresql@1.2.0",
-		"bx-mssql@1.6.0", "bx-oracle@1.10.0"
+		"bx-mssql@1.6.0", "bx-oracle@1.10.0", "bx-image@1.18.0"
 	];
 
 	/**
