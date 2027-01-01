@@ -108,7 +108,7 @@ jobs:
       # annotations on the PR diff, and a summary on the workflow run page
       - name: Publish Test Report
         if: always()
-        uses: dorny/test-reporter@v2
+        uses: dorny/test-reporter@v3
         with:
           name: Test Report (${{ matrix.engine }}, coldbox ${{ matrix.coldboxVersion }})
           path: "tests/results/**/*.xml"
