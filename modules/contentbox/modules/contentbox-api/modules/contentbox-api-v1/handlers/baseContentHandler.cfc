@@ -48,7 +48,7 @@ component extends="baseHandler" {
 		}
 
 		// Reads by callers who cannot edit this content use the public memento
-		if ( listFindNoCase( "index,show", arguments.action ) && !hasFullContentAccess() ) {
+		if ( "index,show".listFindNoCase( arguments.action ) && !hasFullContentAccess() ) {
 			prc.mementoProfile = "public";
 			limitIncludes( rc );
 		}
@@ -156,9 +156,9 @@ component extends="baseHandler" {
 				"relatedContent",
 				"relatedContentSnapshot:relatedContent"
 			];
-			var includes = isArray( arguments.rc.includes ) ? arguments.rc.includes : listToArray( arguments.rc.includes );
+			var includes = isArray( arguments.rc.includes ) ? arguments.rc.includes : arguments.rc.includes.listToArray();
 			arguments.rc.includes = includes
-				.filter( ( item ) => allowed.findNoCase( trim( arguments.item ) ) > 0 )
+				.filter( ( item ) => allowed.findNoCase( arguments.item.trim() ) > 0 )
 				.toList();
 		}
 	}

@@ -576,8 +576,8 @@ component
 		}
 	};
 
-	this.memento.profiles[ "public" ].defaultIncludes = this.memento.defaultIncludes.map( function( item ){
-		return reReplace( arguments.item, "^(creator|lastEditor)Snapshot:", "public\1Snapshot:" );
+	this.memento.profiles[ "public" ].defaultIncludes = this.memento.defaultIncludes.map( ( item ) => {
+		return arguments.item.reReplace( "^(creator|lastEditor)Snapshot:", "public\1Snapshot:" );
 	} );
 
 	/**

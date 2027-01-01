@@ -72,7 +72,7 @@ component extends="cborm.models.resources.BaseHandler" {
 		// The base resource marshals with the default memento: redo it with the requested profile
 		if ( !isNull( prc.mementoProfile ) ) {
 			prc.response.setData(
-				arrayMap( prc.records, function( item ){
+				prc.records.map( ( item ) => {
 					return arguments.item.getMemento(
 						includes       = rc.includes,
 						excludes       = rc.excludes,
