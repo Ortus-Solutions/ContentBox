@@ -87,7 +87,7 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 			.paramValue( "height", "" )
 			.paramValue( "imgData", "" );
 
-		if ( !isImageData( rc.imgData ) ) {
+		if ( !isImageDataURI( rc.imgData ) ) {
 			return invalidImage( event );
 		}
 
@@ -115,7 +115,7 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 			.paramValue( "height", "" )
 			.paramValue( "imgData", "" );
 
-		if ( !isImageData( rc.imgData ) ) {
+		if ( !isImageDataURI( rc.imgData ) ) {
 			return invalidImage( event );
 		}
 
@@ -137,7 +137,7 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 		// params
 		event.paramValue( "imgData", "" ).paramValue( "val", "" );
 
-		if ( !isImageData( rc.imgData ) ) {
+		if ( !isImageDataURI( rc.imgData ) ) {
 			return invalidImage( event );
 		}
 
@@ -162,7 +162,7 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 			.paramValue( "saveAs", "" )
 			.paramValue( "overwrite", false );
 
-		if ( !isImageData( rc.imgData ) ) {
+		if ( !isImageDataURI( rc.imgData ) ) {
 			return invalidImage( event );
 		}
 
@@ -201,7 +201,7 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 	 *
 	 * @data The data URI
 	 */
-	private boolean function isImageData( required string data ) {
+	private boolean function isImageDataURI( required string data ) {
 		if ( !reFindNoCase( "^data:image/(png|jpe?g|gif);base64,", arguments.data ) ) {
 			return false;
 		}
