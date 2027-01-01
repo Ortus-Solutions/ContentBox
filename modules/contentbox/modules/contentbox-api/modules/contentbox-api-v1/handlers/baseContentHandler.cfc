@@ -46,6 +46,12 @@ component extends="baseHandler" {
 		if ( !cbSecure().has( "COMMENTS_ADMIN" ) ) {
 			hideComments( rc );
 		}
+
+		// Reads by callers who cannot edit this content use the public memento
+		if ( "index,show".listFindNoCase( arguments.action ) && !hasFullContentAccess() ) {
+			prc.mementoProfile = "public";
+			limitIncludes( rc );
+		}
 	}
 
 	/**
@@ -124,6 +130,35 @@ component extends="baseHandler" {
 			var includes = isArray( arguments.rc.includes ) ? arguments.rc.includes : listToArray( arguments.rc.includes );
 			arguments.rc.includes = includes
 				.filter( ( item ) => !reFindNoCase( "(^|\.)\s*(comments|commentSubscriptions)\s*($|\.|:)", arguments.item ) )
+				.toList();
+		}
+	}
+
+	/**
+	 * A public caller may only ask for these extras. Anything else, like `creator` or `creatorEmail`,
+	 * would serialize objects and getters that the public profile does not cover.
+	 *
+	 * @rc The request collection
+	 */
+	private void function limitIncludes( required struct rc ) {
+		arguments.rc.ignoreDefaults = false;
+
+		if ( !isNull( arguments.rc.includes ) ) {
+			var allowed = [
+				"activeContent",
+				"renderedContent",
+				"customFields",
+				"customFieldsAsStruct:customFields",
+				"children",
+				"childrenSnapshot:children",
+				"linkedContent",
+				"linkedContentSnapshot:linkedContent",
+				"relatedContent",
+				"relatedContentSnapshot:relatedContent"
+			];
+			var includes = isArray( arguments.rc.includes ) ? arguments.rc.includes : arguments.rc.includes.listToArray();
+			arguments.rc.includes = includes
+				.filter( ( item ) => allowed.findNoCase( arguments.item.trim() ) > 0 )
 				.toList();
 		}
 	}

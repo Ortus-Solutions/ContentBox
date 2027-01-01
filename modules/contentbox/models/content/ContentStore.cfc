@@ -54,6 +54,7 @@ component
 	function init() {
 		var props = [ "description", "order"];
 		appendToMemento( props, "defaultIncludes" );
+		appendToMementoProfile( props, "public" );
 		appendToMemento( [], "defaultExcludes" );
 		appendToMementoProfile( props, "export" );
 		appendToMementoProfile( props, "response" );
