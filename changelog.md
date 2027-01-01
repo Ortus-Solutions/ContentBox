@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Secret settings are never shown, exported or printed by setting tags, and the encryption keys cannot be changed from the admin, the API or an import
 -   Logins only redirect to addresses on the same site
 -   The API only returns pending comments, and commenter email and IP, with the `COMMENTS_ADMIN` permission, including through the content endpoints
+-   [CONTENTBOX-1622](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1622) - Callers who cannot edit entries, pages or content store items now get authors by name only from the API, through a `public` memento profile, and `includes` is limited to `activeContent`, `renderedContent`, `customFields`, `children`, `linkedContent` and `relatedContent`. Clients that read author IDs, emails or avatar links, or request other properties, must authenticate as an editor
 -   The WordPress and BlogCFC importers use bound query parameters, and only accept a plain table prefix
 
 ### Changed

@@ -68,6 +68,20 @@ component extends="cborm.models.resources.BaseHandler" {
 
 		// Delegate it
 		super.index( argumentCollection = arguments );
+
+		// The base resource marshals with the default memento: redo it with the requested profile
+		if ( !isNull( prc.mementoProfile ) ) {
+			prc.response.setData(
+				arrayMap( prc.records, function( item ){
+					return arguments.item.getMemento(
+						includes       = rc.includes,
+						excludes       = rc.excludes,
+						ignoreDefaults = rc.ignoreDefaults,
+						profile        = prc.mementoProfile
+					);
+				} )
+			);
+		}
 	}
 
 	/**
@@ -107,7 +121,8 @@ component extends="cborm.models.resources.BaseHandler" {
 				prc.oEntity.getMemento(
 						includes       = rc.includes,
 						excludes       = rc.excludes,
-						ignoreDefaults = rc.ignoreDefaults
+						ignoreDefaults = rc.ignoreDefaults,
+						profile        = prc.mementoProfile ?: ""
 					)
 			);
 	}

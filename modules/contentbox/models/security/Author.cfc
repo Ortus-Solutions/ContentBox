@@ -638,4 +638,11 @@ component
 		return {};
 	}
 
+	/**
+	 * What anyone may know about an author
+	 */
+	struct function getPublicSnapshot() {
+		return ( isLoaded() ? { "name" : getFullName() } : {} );
+	}
+
 }

@@ -100,7 +100,10 @@ component
 	this.memento = {
 		defaultIncludes: [ "content", "changelog", "version", "isActive", "authorSnapshot:author"],
 		defaultExcludes: [ "relatedContent"],
-		neverInclude   : [ ""]
+		neverInclude   : [ ""],
+		profiles       : {
+			public : { defaultIncludes : [ "content", "changelog", "version", "isActive", "publicAuthorSnapshot:author" ] }
+		}
 	};
 
 	this.constraints = {
@@ -126,6 +129,13 @@ component
 	 */
 	struct function getAuthorSnapshot() {
 		return ( hasAuthor() ? getAuthor().getInfoSnapshot() : {} );
+	}
+
+	/**
+	 * The author as the public sees them: name only
+	 */
+	struct function getPublicAuthorSnapshot() {
+		return ( hasAuthor() ? getAuthor().getPublicSnapshot() : {} );
 	}
 
 	/**

@@ -82,6 +82,7 @@ component
 	function init() {
 		var props = [ "excerpt", "layout", "order", "showInMenu"];
 		appendToMemento( props, "defaultIncludes" );
+		appendToMementoProfile( props, "public" );
 		appendToMementoProfile( props, "export" );
 		appendToMementoProfile( props, "response" );
 

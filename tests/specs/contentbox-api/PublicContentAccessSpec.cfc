@@ -333,6 +333,77 @@ component extends="tests.resources.BaseApiTest" {
 				);
 
 				story(
+					"I want author emails kept out of public responses",
+					() => {
+						beforeEach( () => {
+							structDelete( request, "testUserData" );
+							var oAuthor = variables.authorService.findWhere( { username : variables.testAdminUsername } );
+							variables.oFixture = variables.entryService.new( {
+								title         : "public-author-fields",
+								slug          : "public-author-fields",
+								isPublished   : true,
+								publishedDate : dateAdd( "d", -1, now() ),
+								site          : variables.siteService.getDefaultSite(),
+								creator       : oAuthor
+							} );
+							variables.oFixture.addNewContentVersion(
+								content   = "author field fixture",
+								changelog = "fixture",
+								author    = oAuthor
+							);
+							variables.oFixture = variables.entryService.save( variables.oFixture );
+							setup();
+						} );
+
+						afterEach( () => {
+							structDelete( request, "testUserData" );
+							variables.entryService.delete( variables.entryService.get( variables.oFixture.getContentID() ) );
+						} );
+
+						then( "show returns only the author names", () => {
+							var event = this.get( "/cbapi/v1/sites/default/entries/public-author-fields" );
+							var data  = event.getResponse().getData();
+							expect( structKeyList( data.creator ) ).toBe( "name" );
+							expect( structKeyList( data.lastEditor ) ).toBe( "name" );
+							expect( structKeyList( data.activeContent.author ) ).toBe( "name" );
+							expect( serializeJSON( data ) ).notToInclude( variables.testAdminEmail );
+						} );
+
+						then( "index returns only the author names", () => {
+							var event = this.get(
+								"/cbapi/v1/sites/default/entries",
+								{ search : "public-author-fields", includes : "activeContent" }
+							);
+							var data = event.getResponse().getData();
+							expect( data ).toHaveLength( 1 );
+							expect( structKeyList( data[ 1 ].creator ) ).toBe( "name" );
+							expect( structKeyList( data[ 1 ].activeContent.author ) ).toBe( "name" );
+							expect( serializeJSON( data ) ).notToInclude( variables.testAdminEmail );
+						} );
+
+						then( "a caller cannot ask for the email through includes", () => {
+							var params = {
+								includes       : "creator,creatorEmail,activeContent.author,activeContent.authorSnapshot,creatorSnapshot",
+								ignoreDefaults : false
+							};
+							var shown = this.get( "/cbapi/v1/sites/default/entries/public-author-fields", params );
+							expect( serializeJSON( shown.getResponse().getData() ) ).notToInclude( variables.testAdminEmail );
+							setup();
+							params.search = "public-author-fields";
+							var listed = this.get( "/cbapi/v1/sites/default/entries", params );
+							expect( serializeJSON( listed.getResponse().getData() ) ).notToInclude( variables.testAdminEmail );
+						} );
+
+						then( "an editor still gets the full author", () => {
+							loginUser();
+							setup();
+							var event = this.get( "/cbapi/v1/sites/default/entries/public-author-fields" );
+							expect( event.getResponse().getData().creator ).toHaveKey( "email" );
+						} );
+					}
+				);
+
+				story(
 					"I want administrative resources to remain fully locked down",
 					() => {
 						given(

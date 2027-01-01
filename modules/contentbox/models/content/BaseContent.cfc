@@ -498,6 +498,8 @@ component
 		mappers        : {},
 		defaults       : { "contentTemplate": {} },
 		profiles       : {
+			// Callers without edit rights, who only get author names. Filled in below.
+			public  : { defaultIncludes : [] },
 			response: {
 				defaultIncludes: [
 					"categoriesArray:categories",
@@ -573,6 +575,10 @@ component
 			}
 		}
 	};
+
+	this.memento.profiles[ "public" ].defaultIncludes = this.memento.defaultIncludes.map( function( item ){
+		return reReplace( arguments.item, "^(creator|lastEditor)Snapshot:", "public\1Snapshot:" );
+	} );
 
 	/**
 	 * --------------------------------------------------------------------------
@@ -692,6 +698,21 @@ component
 	 */
 	struct function getCreatorSnapshot() {
 		return ( hasCreator() ? getCreator().getInfoSnapshot() : {} );
+	}
+
+	/**
+	 * The creator as the public sees them: name only
+	 */
+	struct function getPublicCreatorSnapshot() {
+		return ( hasCreator() ? getCreator().getPublicSnapshot() : {} );
+	}
+
+	/**
+	 * The last editor as the public sees them: name only
+	 */
+	struct function getPublicLastEditorSnapshot() {
+		var activeContent = getActiveContent();
+		return ( activeContent.hasAuthor() ? activeContent.getAuthor().getPublicSnapshot() : {} );
 	}
 
 	/**
