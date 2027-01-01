@@ -61,7 +61,7 @@ jobs:
           cd modules/contentbox && box install --production
 
       - name:  Install Node 25
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 25
 
