@@ -102,6 +102,32 @@ component extends="tests.resources.BaseApiTest" {
 				}
 			} );
 
+			it( "keeps transparency in a GIF and puts a JPEG on white", function(){
+				var disk        = getInstance( "DiskService@cbfs" ).get( "contentbox" );
+				var transparent = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAC0lEQVR4nGNgQAcAABIAAXfx+gAAAAAASUVORK5CYII=";
+				var pixels      = {};
+				for ( var name in [ "zz-alpha.gif", "zz-alpha.jpg" ] ) {
+					setup();
+					loginUser();
+					post( route = "cbFileBrowser/editor/imageSave", params = { imgData : transparent, saveAs : name } );
+					var saved = imageReadBase64( toBase64( disk.getAsBinary( name ) ) );
+					pixels[ name ] = imageGetBufferedImage( saved ).getRGB( 0, 0 );
+					disk.delete( name );
+				}
+				// An ARGB value is negative when opaque
+				expect( pixels[ "zz-alpha.gif" ] ).toBeGTE( 0 );
+				expect( pixels[ "zz-alpha.jpg" ] ).toBe( -1 );
+			} );
+
+			it( "rejects an SVG sent as a PNG", function(){
+				var svg   = '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"></svg>';
+				var event = post(
+					route  = "cbFileBrowser/editor/imageSave",
+					params = { imgData : "data:image/png;base64," & toBase64( svg ), saveAs : "zz-svg.png" }
+				);
+				expect( event.getRenderData().statusCode ).toBe( 400 );
+			} );
+
 			it( "does not open images outside the media disk", function(){
 				for ( var action in [ "index", "info" ] ) {
 					setup();

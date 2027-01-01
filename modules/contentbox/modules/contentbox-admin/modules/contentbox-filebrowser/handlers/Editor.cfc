@@ -187,20 +187,11 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 	 * @source The data URI the image came from
 	 */
 	private function renderImage( event, required any image, required string source) {
-		var bufferedImage = imageGetBufferedImage( arguments.image );
-		var imageIO       = createObject( "java", "javax.imageio.ImageIO" );
-		var output        = createObject( "java", "java.io.ByteArrayOutputStream" ).init();
-		var type          = reFindNoCase( "^data:image/jpe?g", arguments.source ) ? "jpeg" : "png";
-
-		// The JPEG writer refuses images with transparency, so those are sent as PNG
-		if ( !imageIO.write( bufferedImage, type, output ) ) {
-			type = "png";
-			imageIO.write( bufferedImage, type, output );
-		}
+		var type = reFindNoCase( "^data:image/jpe?g", arguments.source ) ? "jpeg" : "png";
 
 		arguments.event.renderData(
 			type = "html",
-			data = '<img src="data:image/#type#;base64,#toBase64( output.toByteArray() )#" />'
+			data = '<img src="data:image/#type#;base64,#arguments.image.toBase64String( type )#" />'
 		);
 	}
 
@@ -227,10 +218,13 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 	 * @contents The file contents
 	 */
 	private boolean function isImageContent( required any contents) {
+		// Only real png, jpg and gif files: the image library also reads formats like SVG
+		if ( !reFind( "^(89504E47|FFD8FF|47494638)", uCase( left( binaryEncode( arguments.contents, "hex" ), 8 ) ) ) ) {
+			return false;
+		}
 		try {
-			var stream = createObject( "java", "java.io.ByteArrayInputStream" ).init( arguments.contents );
-			var image  = createObject( "java", "javax.imageio.ImageIO" ).read( stream );
-			return !isNull( image );
+			imageReadBase64( toBase64( arguments.contents ) );
+			return true;
 		} catch ( any e ) {
 			return false;
 		}
@@ -248,17 +242,8 @@ component extends="coldbox.system.EventHandler" secured="MEDIAMANAGER_ADMIN" {
 			return toBinary( listRest( arguments.data, "," ) );
 		}
 
-		var image = imageReadBase64( arguments.data );
-		// JPEG has no transparency and Adobe's GIF writer fails on it, so both are put on white
-		if ( format == "jpeg" || format == "gif" ) {
-			var canvas = imageNew( "", imageGetWidth( image ), imageGetHeight( image ), "rgb", "white" );
-			imagePaste( canvas, image, 0, 0 );
-			image = canvas;
-		}
-
-		var output = createObject( "java", "java.io.ByteArrayOutputStream" ).init();
-		createObject( "java", "javax.imageio.ImageIO" ).write( imageGetBufferedImage( image ), format, output );
-		return output.toByteArray();
+		// JPEG has no transparency, so the image library puts those on white
+		return imageReadBase64( arguments.data ).toByteArray( format );
 	}
 
 	/**
