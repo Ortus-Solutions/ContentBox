@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+-   [CONTENTBOX-1621](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1621) - The media manager image editor now works only with image data sent by the browser. It no longer reads addresses or file paths from the request, saves only png, jpg and gif names inside the media disk, and encodes the file name, path, details and image metadata it shows
+
+### Fixed
+
+-   [CONTENTBOX-1621](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1621) - The image editor loads the picture from the media route. BoxLang installations need the `bx-image` module and Adobe ColdFusion the `image` package
+
 ## [6.3.7] - 2026-12-30
 
 ### Fixed

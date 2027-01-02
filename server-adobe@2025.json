@@ -29,7 +29,7 @@
         }
     ],
     "scripts":{
-        "onServerInstall":"cfpm install zip,orm,mysql,postgresql,sqlserver,document,feed,mail,debugger"
+        "onServerInstall":"cfpm install zip,image,orm,mysql,postgresql,sqlserver,document,feed,mail,debugger"
     },
 	"cfconfig":{
         "file":".cfconfig.json"

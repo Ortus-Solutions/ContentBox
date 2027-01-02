@@ -16,7 +16,7 @@
 
                     <div class="col-md-8 center">
                         <div id="croppedImage" style="overflow-x: auto; width: 100%; height: 100%">
-                            <img class="img-scaled" src="#prc.imageSrc#?nocahe=#Rand()#" id="cropbox">
+                            <img class="img-scaled" src="#encodeForHTMLAttribute( prc.imagePreview )#" id="cropbox">
                         </div>
 					</div>
 
@@ -28,14 +28,14 @@
                                 <div class="col-md-12">
                                     <div class="form-group">
                                         <label for="height">URL</label>
-                                        <input value="#prc.imageSrc#"
+                                        <input value="#encodeForHTMLAttribute( prc.imageSrc )#"
                                                 type="text"
                                                 readonly="readonly"
                                                 class="form-control input-sm">
                                     </div>
                                     <ul>
-                                        <li>File name: #rc.imageName#</li>
-                                        <li>File type: #prc.fileType#</li>
+                                        <li>File name: #encodeForHTML( rc.imageName )#</li>
+                                        <li>File type: #encodeForHTML( prc.fileType )#</li>
                                         <li>Dimensions: #prc.width# x #prc.height#</li>
                                     </ul>
                                 </div>
@@ -101,7 +101,7 @@
                                                     type="hidden"
                                                     name="imageName"
                                                     id="imageName"
-                                                    value="#rc.imageName#" />
+                                                    value="#encodeForHTMLAttribute( rc.imageName )#" />
                                                 <input
                                                     type="hidden"
                                                     name="imageFile"
@@ -116,7 +116,7 @@
                                                     type="hidden"
                                                     name="imagePath"
                                                     id="imagePath"
-                                                    value="#rc.imagePath#" />
+                                                    value="#encodeForHTMLAttribute( rc.imagePath )#" />
                                                 <button
                                                     type="button"
                                                     class="btn btn-primary btn-block"
