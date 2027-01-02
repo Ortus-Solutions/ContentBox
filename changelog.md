@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.3.8] - 2027-01-02
+
 ### Security
 
 -   [CONTENTBOX-1621](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1621) - The media manager image editor now works only with image data sent by the browser. It no longer reads addresses or file paths from the request, saves only png, jpg and gif names inside the media disk, and encodes the file name, path, details and image metadata it shows
@@ -164,7 +166,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   [CONTENTBOX-1478](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1478) Remove old tuckey urlrewrite.xml as this is now in the CommandBox Core
 -   [CONTENTBOX-1493](https://ortussolutions.atlassian.net/browse/CONTENTBOX-1493) ContentBox Express removed since we now have CommandBox
 
-[Unreleased]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.7...HEAD
+[Unreleased]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.8...HEAD
+
+[6.3.8]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.7...v6.3.8
 
 [6.3.7]: https://github.com/Ortus-Solutions/ContentBox/compare/v6.3.6...v6.3.7
 
